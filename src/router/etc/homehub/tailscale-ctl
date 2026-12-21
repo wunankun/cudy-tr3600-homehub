@@ -1,0 +1,22 @@
+#!/bin/sh
+set -u
+
+case "${1:-}" in
+    up)
+        /etc/init.d/tailscale start >/dev/null 2>&1 || true
+        tailscale set --advertise-routes=192.168.88.0/24 --accept-dns=false >/dev/null 2>&1 || true
+        tailscale up --timeout=12s --accept-dns=false --advertise-routes=192.168.88.0/24 --hostname=cudy-tr3600 >/tmp/tailscale-up.log 2>&1 || true
+        st=$(tailscale status --json 2>/dev/null || true)
+        if echo "$st" | grep -q '"BackendState"[[:space:]]*:[[:space:]]*"Running"'; then
+            echo 'Tailscale 已连接' > /var/run/homehub/job
+        elif echo "$st" | grep -q '"BackendState"[[:space:]]*:[[:space:]]*"NeedsLogin"'; then
+            echo 'Tailscale 等待登录授权' > /var/run/homehub/job
+        else
+            echo 'Tailscale 连接未完成，请稍后重试' > /var/run/homehub/job
+        fi
+        ;;
+    down)
+        tailscale down >/dev/null 2>&1 || true
+        echo 'Tailscale 已关闭' > /var/run/homehub/job
+        ;;
+esac

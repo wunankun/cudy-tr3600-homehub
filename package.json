@@ -1,0 +1,18 @@
+{
+  "name": "cudy-tr3600-homehub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HomeHub control panel and router configuration for Cudy TR3600 v1.0 on OpenWrt",
+  "scripts": {
+    "test": "node tests/panel.test.cjs",
+    "preview": "node tools/preview.cjs",
+    "router:status": "sh scripts/router-status.sh",
+    "panel:backup": "sh scripts/panel-backup.sh",
+    "panel:deploy": "sh scripts/panel-deploy.sh",
+    "panel:deploy:ui": "sh scripts/panel-deploy.sh --ui-only",
+    "panel:verify": "sh scripts/panel-verify.sh"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

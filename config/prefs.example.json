@@ -1,0 +1,30 @@
+{
+  "mode": "rule",
+  "ads": true,
+  "adsForeign": true,
+  "adsPauseUntil": 0,
+  "white": "",
+  "black": "",
+  "direct": "",
+  "adsBypass": [],
+  "customRules": [],
+  "countryAuto": "美国",
+  "stable": {
+    "openai": {
+      "enabled": true,
+      "node": "美国洛杉矶1号"
+    },
+    "claude": {
+      "enabled": false,
+      "node": "美国洛杉矶1号"
+    },
+    "google": {
+      "enabled": false,
+      "node": "美国洛杉矶1号"
+    },
+    "gemini": {
+      "enabled": false,
+      "node": "美国洛杉矶1号"
+    }
+  }
+}

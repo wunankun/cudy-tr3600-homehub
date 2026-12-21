@@ -1,0 +1,25 @@
+# Dependencies and generated previews
+node_modules/
+preview/
+
+# Private router configuration and credentials
+src/router/etc/homehub/base.json
+src/router/etc/homehub/static-node.json
+src/router/etc/homehub/prefs
+src/router/etc/homehub/profiles
+src/router/etc/homehub/active
+src/router/etc/homehub/last-good
+src/router/etc/homehub/initial.yaml
+outputs/
+
+# Private backups and raw working data
+backups/*
+!backups/.gitkeep
+work/
+
+# Local caches and OS files
+.DS_Store
+npm-cache/
+*.log
+__pycache__/
+*.pyc

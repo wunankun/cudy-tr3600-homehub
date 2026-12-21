@@ -1,0 +1,79 @@
+#!/bin/sh
+set -u
+umask 077
+
+mkdir -p /var/run/homehub
+exec 8>/var/run/homehub/maintenance.lock
+flock -n 8 || exit 0
+
+temp=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+case "$temp" in ''|*[!0-9]*) temp=0 ;; esac
+
+if [ ! -s /var/run/homehub/boost ] && [ -w /sys/class/thermal/cooling_device0/cur_state ]; then
+    cur=$(cat /sys/class/thermal/cooling_device0/cur_state 2>/dev/null || echo 1)
+    case "$cur" in 1|2|3|4) ;; *) cur=1 ;; esac
+    lvl=$cur
+    if [ "$lvl" -eq 1 ] && [ "$temp" -ge 65000 ]; then
+        lvl=2
+    elif [ "$lvl" -eq 2 ] && [ "$temp" -lt 62000 ]; then
+        lvl=1
+    fi
+    if [ "$lvl" -eq 2 ] && [ "$temp" -ge 72000 ]; then
+        lvl=3
+    elif [ "$lvl" -eq 3 ] && [ "$temp" -lt 69000 ]; then
+        lvl=2
+    fi
+    if [ "$lvl" -eq 3 ] && [ "$temp" -ge 80000 ]; then
+        lvl=4
+    elif [ "$lvl" -eq 4 ] && [ "$temp" -lt 77000 ]; then
+        lvl=3
+    fi
+    [ "$lvl" = "$cur" ] || echo "$lvl" > /sys/class/thermal/cooling_device0/cur_state
+    echo "$lvl" > /var/run/homehub/fan-level
+fi
+
+until=$(jsonfilter -i /etc/homehub/prefs -e '@.adsPauseUntil' 2>/dev/null || true)
+case "$until" in ''|*[!0-9]*) until=0 ;; esac
+now=$(date +%s)
+if [ "$until" -gt 0 ] && [ "$until" -le "$now" ]; then
+    printf '%s' '{"op":"adsResume","value":"","extra":""}' | /usr/libexec/rpcd/cudyhub call change >/dev/null 2>&1 || true
+fi
+
+uptime_sec=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+case "$uptime_sec" in ''|*[!0-9]*) uptime_sec=0 ;; esac
+if [ "$uptime_sec" -ge 120 ]; then
+    if pidof mihomo >/dev/null 2>&1 && ip -4 route show table 10990 2>/dev/null | grep -q '^default' && ip -4 rule show 2>/dev/null | grep -q '^10990:'; then
+        rm -f /var/run/homehub/proxy-fail
+    else
+        c=$(cat /var/run/homehub/proxy-fail 2>/dev/null || echo 0)
+        case "$c" in ''|*[!0-9]*) c=0 ;; esac
+        c=$((c + 1))
+        echo "$c" > /var/run/homehub/proxy-fail
+        if [ "$c" -ge 2 ]; then
+            logger -t homehub 'proxy watchdog restarting homeproxy'
+            /etc/init.d/homeproxy restart >/dev/null 2>&1 || true
+            rm -f /var/run/homehub/proxy-fail
+        fi
+    fi
+fi
+
+if ! pidof dnsmasq >/dev/null 2>&1; then
+    logger -t homehub 'dnsmasq missing, restarting'
+    /etc/init.d/dnsmasq restart >/dev/null 2>&1 || true
+fi
+
+if [ ! -e /etc/homehub/usb-backup-disabled ]; then
+    today=$(date +%Y-%m-%d)
+    for mnt in /mnt/homeusb/sd*; do
+        [ -d "$mnt" ] || continue
+        grep -q " $mnt " /proc/mounts || continue
+        marker="$mnt/homehub-backups/.homehub-last-backup"
+        last=$(cat "$marker" 2>/dev/null || true)
+        if [ "$last" != "$today" ]; then
+            printf '%s' '{"op":"backup","value":"usb","extra":""}' | /usr/libexec/rpcd/cudyhub call change >/dev/null 2>&1 || true
+            break
+        fi
+    done
+fi
+
+date +%s > /var/run/homehub/maintenance-last

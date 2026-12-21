@@ -1,0 +1,277 @@
+{
+  "schedule": "04:00",
+  "rules": {
+    "ads": {
+      "count": 103605,
+      "updated": "2026-12-21T12:00:00Z"
+    },
+    "ads-global": {
+      "count": 70431,
+      "updated": "2026-12-21T12:00:00Z"
+    },
+    "cn-sites": {
+      "count": 110177,
+      "updated": "2026-12-21T12:00:00Z"
+    },
+    "non-cn": {
+      "count": 26854,
+      "updated": "2026-12-21T12:00:00Z"
+    },
+    "cn-ip": {
+      "count": 5427,
+      "updated": "2026-12-21T12:00:00Z"
+    }
+  },
+  "clients": [],
+  "countryNow": "🇺🇸 美国洛杉矶1号",
+  "adsBypass": [],
+  "aiFallback": "关闭",
+  "relay": true,
+  "selected": "Auto",
+  "hits": 1234,
+  "static": {
+    "ok": true,
+    "checked": true,
+    "label": "美国固定 ISP（Proxiware）",
+    "loaded": true,
+    "error": "",
+    "now": "StaticISP",
+    "available": true,
+    "time": 1790000000,
+    "address": "198.51.100.42",
+    "delay": 260,
+    "name": "US-Static-ISP"
+  },
+  "diagnosis": {
+    "items": [
+      {
+        "id": "net",
+        "label": "上网连接",
+        "state": "ok",
+        "detail": "当前线路可用"
+      },
+      {
+        "id": "proxy",
+        "label": "代理核心",
+        "state": "ok",
+        "detail": "Mihomo 运行正常"
+      },
+      {
+        "id": "route",
+        "label": "代理路由",
+        "state": "ok",
+        "detail": "策略路由表 10990 正常"
+      },
+      {
+        "id": "dns",
+        "label": "DNS 分流",
+        "state": "ok",
+        "detail": "国内与国外解析正常"
+      },
+      {
+        "id": "ipv6",
+        "label": "IPv6 防护",
+        "state": "ok",
+        "detail": "已禁用以避免泄漏"
+      },
+      {
+        "id": "ads",
+        "label": "广告过滤",
+        "state": "ok",
+        "detail": "国内与国外规则已加载"
+      },
+      {
+        "id": "remote",
+        "label": "远程访问",
+        "state": "ok",
+        "detail": "Tailscale 已连接"
+      },
+      {
+        "id": "usb",
+        "label": "USB",
+        "state": "warn",
+        "detail": "未检测到 USB 设备"
+      },
+      {
+        "id": "temp",
+        "label": "温度",
+        "state": "ok",
+        "detail": "55.9°C"
+      },
+      {
+        "id": "storage",
+        "label": "存储空间",
+        "state": "ok",
+        "detail": "剩余空间充足"
+      },
+      {
+        "id": "backup",
+        "label": "配置备份",
+        "state": "ok",
+        "detail": "已有可用备份"
+      }
+    ],
+    "time": 1790000000,
+    "repaired": [],
+    "summary": "全部正常",
+    "ok": true
+  },
+  "tx": 2048,
+  "rx": 4096,
+  "memory": 120000,
+  "uptime": 7200,
+  "countryAuto": "美国",
+  "nodes": [
+    {
+      "name": "🇺🇸 美国洛杉矶1号",
+      "delay": 210,
+      "alive": true,
+      "kind": "Hysteria2",
+      "country": "美国"
+    },
+    {
+      "name": "🇺🇸 美国洛杉矶2号",
+      "delay": 330,
+      "alive": true,
+      "kind": "Hysteria2",
+      "country": "美国"
+    },
+    {
+      "name": "🇯🇵 日本东京1号",
+      "delay": 120,
+      "alive": true,
+      "kind": "Hysteria2",
+      "country": "日本"
+    },
+    {
+      "name": "🇩🇪 德国法兰克福1号",
+      "delay": 280,
+      "alive": true,
+      "kind": "Hysteria2",
+      "country": "德国"
+    },
+    {
+      "name": "🇬🇧 英国伦敦1号",
+      "delay": 310,
+      "alive": true,
+      "kind": "Hysteria2",
+      "country": "英国"
+    }
+  ],
+  "tailscale": {
+    "enabled": true,
+    "authUrl": "",
+    "ip": "100.64.0.2",
+    "installed": true,
+    "online": true,
+    "subnetApproved": true,
+    "hostname": "cudy-tr3600",
+    "relay": "sfo",
+    "subnet": "192.168.88.0/24",
+    "peers": 1,
+    "state": "Running"
+  },
+  "fanAuto": true,
+  "white": "example.com",
+  "black": "",
+  "job": "全部正常",
+  "maintenance": 0,
+  "active": "home",
+  "fan": 2,
+  "boost": false,
+  "mode": "rule",
+  "ip": "192.0.2.20",
+  "adsPauseRemaining": 0,
+  "profiles": [
+    {
+      "id": "home",
+      "name": "HomeWiFi"
+    }
+  ],
+  "ads": true,
+  "adsForeign": true,
+  "wan": false,
+  "adsPaused": false,
+  "free": 80000,
+  "info": {
+    "Upload": 1073741824,
+    "Download": 2147483648,
+    "Expire": 1790000000,
+    "Total": 214748364800
+  },
+  "backup": {
+    "enabled": true,
+    "last": 1790000000,
+    "path": "/mnt/usb"
+  },
+  "aiNode": "🇺🇸 美国洛杉矶1号",
+  "ssid": "HomeWiFi",
+  "temp": 55.9,
+  "ap1": "HomeHub-5G",
+  "aiNow": "🇺🇸 美国洛杉矶1号",
+  "countries": [
+    {
+      "label": "美国",
+      "filter": "美国|美國",
+      "count": 2
+    },
+    {
+      "label": "日本",
+      "filter": "日本",
+      "count": 1
+    },
+    {
+      "label": "德国",
+      "filter": "德国|德國",
+      "count": 1
+    },
+    {
+      "label": "英国",
+      "filter": "英国|英國",
+      "count": 1
+    }
+  ],
+  "usb": {
+    "enabled": true,
+    "write": false,
+    "up": false,
+    "source": "office_tmp",
+    "ip": "",
+    "preferred": "auto",
+    "running": false,
+    "disks": [],
+    "storageReady": false,
+    "driver": "",
+    "netReady": false,
+    "backup": true,
+    "share": false
+  },
+  "auto": "🇺🇸 美国洛杉矶1号",
+  "online": true,
+  "customRules": [],
+  "direct": "",
+  "ap0": "HomeHub",
+  "stable": {
+    "openai": {
+      "enabled": true,
+      "node": "🇺🇸 美国洛杉矶1号",
+      "now": "🇺🇸 美国洛杉矶1号"
+    },
+    "claude": {
+      "enabled": false,
+      "node": "🇺🇸 美国洛杉矶1号",
+      "now": ""
+    },
+    "google": {
+      "enabled": false,
+      "node": "🇺🇸 美国洛杉矶1号",
+      "now": ""
+    },
+    "gemini": {
+      "enabled": false,
+      "node": "🇺🇸 美国洛杉矶1号",
+      "now": ""
+    }
+  },
+  "adsPauseUntil": 0
+}

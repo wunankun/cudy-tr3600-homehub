@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+umask 077
+exec 8>/var/run/homeusb-net.lock
+flock 8
+
+network_device() {
+    for interface in /sys/class/net/*; do
+        driver=$(readlink "$interface/device/driver" || true)
+        case "${driver##*/}" in
+            ipheth|rndis_host|cdc_ether|cdc_ncm)
+                echo "${interface##*/}"
+                return
+                ;;
+        esac
+    done
+}
+
+device=$(network_device)
+current=$(ifstatus usbwan 2>/dev/null | jsonfilter -e '@.device' 2>/dev/null || true)
+if [ -f /etc/homehub/usb-disabled ]; then device=''; fi
+if [ "$device" != "$current" ]; then
+    ubus call network.interface.usbwan remove >/dev/null 2>&1 || true
+    if [ -n "$device" ]; then
+        case "$device" in *[!a-zA-Z0-9_.-]*) exit 1;; esac
+        ubus call network add_dynamic "{\"name\":\"usbwan\",\"proto\":\"dhcp\",\"device\":\"$device\",\"ifname\":\"$device\",\"metric\":40,\"zone\":\"wan\",\"delegate\":false}"
+    fi
+fi
+
+preferred=$(cat /etc/homehub/usb-priority 2>/dev/null || true)
+case "$preferred" in
+    usbwan|office_tmp) ;;
+    *) preferred='' ;;
+esac
+if [ -n "$preferred" ]; then
+    upstream=$(ifstatus "$preferred" 2>/dev/null | jsonfilter -e '@.l3_device' 2>/dev/null || true)
+    if [ -n "$upstream" ]; then
+        gateway=$(ip -4 route show default dev "$upstream" | awk '$2=="via" {print $3;exit}')
+        if [ -n "$gateway" ]; then
+            ip -4 route replace default via "$gateway" dev "$upstream" table 12011
+            ip -4 rule show | grep -q '^12010:' || ip -4 rule add pref 12010 lookup main suppress_prefixlength 0
+            ip -4 rule show | grep -q '^12011:' || ip -4 rule add pref 12011 lookup 12011
+            exit 0
+        fi
+    fi
+fi
+ip -4 rule del pref 12011 lookup 12011 2>/dev/null || true
+ip -4 rule del pref 12010 lookup main suppress_prefixlength 0 2>/dev/null || true
+ip -4 route flush table 12011 2>/dev/null || true

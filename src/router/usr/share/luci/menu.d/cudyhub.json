@@ -1,0 +1,1 @@
+{"admin/homehub":{"title":"控制中心","order":4,"action":{"type":"view","path":"cudyhub"},"depends":{"acl":["cudyhub"]}}}

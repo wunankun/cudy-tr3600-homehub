@@ -1,0 +1,1 @@
+{"cudyhub":{"description":"TR3600 local management","read":{"ubus":{"cudyhub":["status","scan"]}},"write":{"ubus":{"cudyhub":["change"]}}}}

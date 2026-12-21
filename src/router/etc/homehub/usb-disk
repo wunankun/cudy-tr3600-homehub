@@ -1,0 +1,72 @@
+#!/bin/sh
+set -eu
+exec 8>/var/run/homeusb-disk.lock
+flock 8
+base=/mnt/homeusb
+mkdir -p "$base"
+mode=${1:-scan}
+target=${2:-}
+case "$mode" in
+    scan|share) ;;
+    add|remove|eject|mount)
+        echo "$target" | grep -Eq '^sd[a-z]+[0-9]*$' || exit 1
+        ;;
+    *) exit 1 ;;
+esac
+
+mounted() {
+    grep -qs "^/dev/$1 $base/$1 " /proc/mounts
+}
+
+share() {
+    if [ -f /etc/homehub/usb-share ] && grep -q "^/dev/sd[a-z0-9]* $base/" /proc/mounts; then
+        /etc/init.d/ksmbd running >/dev/null 2>&1 || /etc/init.d/ksmbd start
+    elif [ -x /etc/init.d/ksmbd ]; then
+        /etc/init.d/ksmbd stop >/dev/null 2>&1 || true
+    fi
+}
+
+attach() {
+    partition=$1
+    case "$(readlink -f /sys/class/block/"$partition")" in */usb[0-9]*/*) ;; *) return 0;; esac
+    mounted "$partition" && return 0
+    [ -b "/dev/$partition" ] || return 0
+    [ ! -e "/var/run/homeusb-$partition.ejected" ] || return 0
+    grep -q "^/dev/$partition " /proc/mounts && return 0
+    if [ ! -f "/sys/class/block/$partition/partition" ]; then
+        for part in /sys/class/block/"$partition"/"$partition"*/partition; do
+            [ ! -f "$part" ] || return 0
+        done
+    fi
+    filesystem=$(block info "/dev/$partition" | sed -n 's/.* TYPE="\([a-z0-9]*\)".*/\1/p')
+    options=nosuid,nodev,noexec
+    case "$filesystem" in
+        ntfs|ntfs3) filesystem=ntfs3 ;;
+        exfat|vfat) options="$options,umask=022" ;;
+        ext4) ;;
+        *) logger -t homeusb "Unsupported partition $partition"; return 1 ;;
+    esac
+    mkdir -p "$base/$partition"
+    mount -t "$filesystem" -o "$options" "/dev/$partition" "$base/$partition" || {
+        rmdir "$base/$partition" 2>/dev/null || true
+        return 1
+    }
+}
+
+case "$mode" in
+    scan)
+        for partition in /sys/class/block/sd*; do
+            [ ! -e "$partition" ] || attach "${partition##*/}" || true
+        done ;;
+    mount|add)
+        rm -f "/var/run/homeusb-$target.ejected"
+        attach "$target" ;;
+    eject|remove)
+        if mounted "$target"; then
+            sync
+            umount "$base/$target" || exit 1
+        fi
+        rmdir "$base/$target" 2>/dev/null || true
+        if [ "$mode" = eject ]; then touch "/var/run/homeusb-$target.ejected"; fi ;;
+esac
+share

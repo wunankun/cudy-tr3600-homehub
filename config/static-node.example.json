@@ -1,0 +1,6 @@
+{
+  "server": "198.51.100.42",
+  "port": 1080,
+  "username": "REPLACE_WITH_USERNAME",
+  "password": "REPLACE_WITH_PASSWORD"
+}

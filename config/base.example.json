@@ -1,0 +1,194 @@
+{
+  "mode": "rule",
+  "log-level": "warning",
+  "allow-lan": false,
+  "ipv6": false,
+  "mixed-port": 7890,
+  "bind-address": "127.0.0.1",
+  "tun": {
+    "enable": true,
+    "device": "homevpn",
+    "stack": "mixed",
+    "auto-route": false,
+    "auto-detect-interface": false,
+    "mtu": 1400,
+    "dns-hijack": [
+      "any:53",
+      "tcp://any:53"
+    ]
+  },
+  "dns": {
+    "enable": true,
+    "listen": "0.0.0.0:1053",
+    "ipv6": false,
+    "enhanced-mode": "fake-ip",
+    "fake-ip-range": "198.19.0.1/16",
+    "fake-ip-filter": [
+      "+.lan",
+      "+.local",
+      "+.home.arpa",
+      "+.ntp.org",
+      "time.*.com"
+    ],
+    "default-nameserver": [
+      "223.5.5.5",
+      "119.29.29.29"
+    ],
+    "proxy-server-nameserver": [
+      "223.5.5.5",
+      "119.29.29.29"
+    ],
+    "respect-rules": false,
+    "nameserver": [
+      "https://1.1.1.1/dns-query#DNS-Primary",
+      "https://8.8.8.8/dns-query#DNS-Backup"
+    ],
+    "nameserver-policy": {
+      "rule-set:cn-sites": [
+        "https://dns.alidns.com/dns-query",
+        "https://doh.pub/dns-query"
+      ]
+    }
+  },
+  "proxy-providers": {
+    "provider": {
+      "type": "http",
+      "path": "./nodes.yaml",
+      "interval": 86400,
+      "header": {
+        "User-Agent": "Clash.Meta"
+      },
+      "exclude-filter": "剩余流量|重置|到期",
+      "override": {
+        "skip-cert-verify": false
+      },
+      "health-check": {
+        "enable": true,
+        "url": "https://www.gstatic.com/generate_204",
+        "interval": 600,
+        "lazy": false
+      },
+      "url": "https://provider.example/subscribe?token=REPLACE_WITH_YOUR_SUBSCRIPTION_TOKEN"
+    }
+  },
+  "proxy-groups": [
+    {
+      "name": "Pick",
+      "type": "select",
+      "proxies": [
+        "Auto"
+      ],
+      "use": [
+        "provider"
+      ]
+    },
+    {
+      "name": "Auto",
+      "type": "url-test",
+      "use": [
+        "provider"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": 600,
+      "tolerance": 80
+    }
+  ],
+  "rule-providers": {
+    "cn-sites": {
+      "type": "http",
+      "behavior": "domain",
+      "format": "mrs",
+      "path": "./geosite.mrs",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
+    },
+    "cn-ip": {
+      "type": "http",
+      "behavior": "ipcidr",
+      "format": "mrs",
+      "path": "./geoip.mrs",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
+    },
+    "ads": {
+      "behavior": "domain",
+      "format": "mrs",
+      "path": "./ads.mrs",
+      "type": "http",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://anti-ad.net/mihomo.mrs"
+    },
+    "non-cn": {
+      "type": "http",
+      "behavior": "domain",
+      "format": "mrs",
+      "path": "./non-cn.mrs",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
+    },
+    "ads-global": {
+      "behavior": "domain",
+      "format": "mrs",
+      "path": "./ads-global.mrs",
+      "type": "http",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://raw.githubusercontent.com/legiz-ru/mihomo-rule-sets/main/oisd/small.mrs"
+    },
+    "ads-compat": {
+      "behavior": "domain",
+      "format": "mrs",
+      "path": "./ads-compat.mrs",
+      "type": "http",
+      "interval": 86400,
+      "proxy": "Auto",
+      "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.mrs"
+    }
+  },
+  "rules": [
+    "RULE-SET,ads,REJECT",
+    "RULE-SET,ads-global,REJECT",
+    "RULE-SET,ads-compat,REJECT",
+    "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+    "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+    "RULE-SET,cn-sites,DIRECT",
+    "RULE-SET,cn-ip,DIRECT,no-resolve",
+    "MATCH,Pick"
+  ],
+  "sniffer": {
+    "enable": true,
+    "force-dns-mapping": true,
+    "parse-pure-ip": true,
+    "override-destination": false,
+    "sniff": {
+      "HTTP": {
+        "ports": [
+          80,
+          8080
+        ]
+      },
+      "TLS": {
+        "ports": [
+          443,
+          8443
+        ]
+      },
+      "QUIC": {
+        "ports": [
+          443
+        ]
+      }
+    }
+  },
+  "external-controller-unix": "/var/run/homehub/api.sock",
+  "profile": {
+    "store-selected": true,
+    "store-fake-ip": true
+  }
+}

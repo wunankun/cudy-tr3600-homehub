@@ -1,0 +1,8 @@
+#!/bin/sh
+umask 077
+exec 2>/dev/null
+if [ "$2" = change ]; then
+ exec 9>/var/run/homehub/change.lock
+ flock -n 9 || { echo '{"error":"正在保存其他设置，请稍后再试"}'; exit 0; }
+fi
+exec lua /etc/homehub/manager.lua "$@"

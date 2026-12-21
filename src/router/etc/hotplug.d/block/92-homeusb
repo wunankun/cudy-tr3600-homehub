@@ -1,0 +1,3 @@
+case "$ACTION:$DEVNAME" in
+    add:sd*|remove:sd*) /etc/homehub/usb-disk "$ACTION" "$DEVNAME" ;;
+esac

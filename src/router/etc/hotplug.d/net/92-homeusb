@@ -1,0 +1,5 @@
+case "$ACTION:${INTERFACE:-$DEVICENAME}" in
+    add:usb*|add:eth*|add:en*|remove:usb*|remove:eth*|remove:en*)
+        (sleep 1; /etc/homehub/usb-net) </dev/null >/dev/null 2>&1 &
+        ;;
+esac

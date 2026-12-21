@@ -1,0 +1,6 @@
+#!/bin/sh
+f=/sys/class/thermal/cooling_device0
+[ "$(cat "$f/type")" = pwm-fan ] || exit 1
+s=$(cat "$f/cur_state")
+trap 'if [ "$(cat /sys/class/thermal/thermal_zone0/temp)" -lt 72000 ];then echo "$s" > "$f/cur_state";fi; : >/var/run/homehub/boost' EXIT
+for i in $(seq 1 30); do echo 4 > "$f/cur_state"; sleep 2;done

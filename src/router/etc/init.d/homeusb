@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+START=99
+STOP=04
+
+usb_power_on() {
+    for chip in /sys/class/gpio/gpiochip*; do
+        [ "$(cat "$chip/label" 2>/dev/null)" = "pinctrl_moore" ] || continue
+        base=$(cat "$chip/base" 2>/dev/null) || continue
+        gpio=$((base + 14))
+        [ -e "/sys/class/gpio/gpio$gpio" ] || echo "$gpio" > /sys/class/gpio/export 2>/dev/null || true
+        [ -d "/sys/class/gpio/gpio$gpio" ] || continue
+        echo out > "/sys/class/gpio/gpio$gpio/direction" 2>/dev/null || true
+        echo 1 > "/sys/class/gpio/gpio$gpio/value" 2>/dev/null || true
+        break
+    done
+}
+
+start() {
+    usb_power_on
+    /etc/homehub/usb-net
+    /etc/homehub/usb-disk scan
+}
+stop() {
+    [ ! -x /etc/init.d/ksmbd ] || /etc/init.d/ksmbd stop
+    sync
+}
