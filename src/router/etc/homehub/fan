@@ -1,6 +1,34 @@
 #!/bin/sh
+set -u
+umask 077
+
+mkdir -p /var/run/homehub
+chmod 700 /var/run/homehub
 f=/sys/class/thermal/cooling_device0
 [ "$(cat "$f/type")" = pwm-fan ] || exit 1
-s=$(cat "$f/cur_state")
-trap 'if [ "$(cat /sys/class/thermal/thermal_zone0/temp)" -lt 72000 ];then echo "$s" > "$f/cur_state";fi; : >/var/run/homehub/boost' EXIT
-for i in $(seq 1 30); do echo 4 > "$f/cur_state"; sleep 2;done
+
+now=$(date +%s)
+end=$((now + 60))
+until=$(cat /var/run/homehub/boost-until 2>/dev/null || true)
+case "$until" in
+    ''|*[!0-9]*) ;;
+    *)
+        if [ "$until" -gt "$now" ] && [ "$until" -le $((now + 120)) ]; then
+            end=$until
+        fi
+        ;;
+esac
+
+printf '%s\n' "$end" > /var/run/homehub/boost-until
+while :; do
+    lua /etc/homehub/manager.lua thermal >/dev/null 2>&1 || true
+    now=$(date +%s)
+    [ "$now" -lt "$end" ] || break
+    sleep 5
+done
+cur=$(cat /var/run/homehub/boost-until 2>/dev/null || true)
+case "$cur" in
+    ''|*[!0-9]*) rm -f /var/run/homehub/boost-until ;;
+    *) [ "$cur" -le "$(date +%s)" ] && rm -f /var/run/homehub/boost-until ;;
+esac
+lua /etc/homehub/manager.lua thermal >/dev/null 2>&1 || true

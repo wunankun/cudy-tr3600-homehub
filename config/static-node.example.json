@@ -2,5 +2,7 @@
   "server": "198.51.100.42",
   "port": 1080,
   "username": "REPLACE_WITH_USERNAME",
-  "password": "REPLACE_WITH_PASSWORD"
+  "password": "REPLACE_WITH_PASSWORD",
+  "label": "专属固定出口",
+  "relay": "中转节点名称关键字"
 }

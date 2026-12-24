@@ -3,28 +3,35 @@
   "ads": true,
   "adsForeign": true,
   "adsPauseUntil": 0,
+  "watchdog": {
+    "enabled": true
+  },
+  "thermal": {
+    "thresholds": [55, 65, 72, 80],
+    "hysteresis": 3
+  },
   "white": "",
   "black": "",
   "direct": "",
   "adsBypass": [],
-  "customRules": [],
-  "countryAuto": "美国",
+  "rules": [],
+  "countryAuto": "",
   "stable": {
     "openai": {
-      "enabled": true,
-      "node": "美国洛杉矶1号"
+      "enabled": false,
+      "node": ""
     },
     "claude": {
       "enabled": false,
-      "node": "美国洛杉矶1号"
+      "node": ""
     },
     "google": {
       "enabled": false,
-      "node": "美国洛杉矶1号"
+      "node": ""
     },
     "gemini": {
       "enabled": false,
-      "node": "美国洛杉矶1号"
+      "node": ""
     }
   }
 }

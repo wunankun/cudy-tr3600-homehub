@@ -3,8 +3,5 @@ START=94
 start(){
  mkdir -p /var/run/homehub
  chmod 700 /var/run/homehub
- [ ! -x /etc/homehub/maintenance ] || /etc/homehub/maintenance >/dev/null 2>&1 &
- if [ -s /etc/homehub/active ];then
-  /usr/libexec/rpcd/cudyhub boot >/dev/null 2>&1
- fi
+ /usr/libexec/rpcd/cudyhub init >/dev/null 2>&1 &
 }

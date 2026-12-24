@@ -40,8 +40,24 @@ if [ "$MODE" = ui ]; then
     COPYFILE_DISABLE=1 tar -cf - $FILES
   ) | "$SSH" '
   cd / || exit 1
+  set -eu
+  mkdir -p /www/luci-static/resources/homehub
   busybox tar -xf -
-  chmod 644 /www/luci-static/resources/view/cudyhub.js
+  chown 0:0 /www/luci-static/resources/homehub
+  chmod 755 /www/luci-static/resources/homehub
+  [ -f /www/luci-static/resources/view/cudyhub.js ] || exit 1
+  for file in /www/luci-static/resources/view/cudyhub.js \
+    /www/luci-static/resources/homehub/manifest.json \
+    /www/luci-static/resources/homehub/icon.svg \
+    /www/luci-static/resources/homehub/icon-180.png \
+    /www/luci-static/resources/homehub/icon-192.png \
+    /www/luci-static/resources/homehub/icon-512.png \
+    /www/luci-static/resources/homehub/icon-maskable-512.png; do
+    if [ -f "$file" ]; then
+      chown 0:0 "$file"
+      chmod 644 "$file"
+    fi
+  done
   '
 else
   # shellcheck disable=SC2086
@@ -50,14 +66,45 @@ else
     COPYFILE_DISABLE=1 tar -cf - $FILES
   ) | "$SSH" '
   cd / || exit 1
+  set -eu
+  mkdir -p /etc/homehub /www/luci-static/resources/homehub
   busybox tar -xf -
+  chown 0:0 /etc/homehub /www/luci-static/resources/homehub
+  chmod 700 /etc/homehub
+  chmod 755 /www/luci-static/resources/homehub
+  [ -f /etc/homehub/manager.lua ] || exit 1
+  [ -f /www/luci-static/resources/view/cudyhub.js ] || exit 1
+  chown 0:0 /etc/homehub/manager.lua /etc/homehub/base.default.json \
+    /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/tailscale-ctl \
+    /etc/homehub/usb-disk /etc/homehub/usb-net /etc/init.d/homehub /etc/init.d/homeusb \
+    /etc/hotplug.d/block/92-homeusb /etc/hotplug.d/iface/92-homeusb /etc/hotplug.d/net/92-homeusb \
+    /usr/libexec/rpcd/cudyhub /usr/share/luci/menu.d/cudyhub.json \
+    /usr/share/rpcd/acl.d/cudyhub.json /www/luci-static/resources/view/cudyhub.js
   chmod 600 /etc/homehub/manager.lua
   chmod 755 /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/tailscale-ctl \
     /etc/homehub/usb-disk /etc/homehub/usb-net /etc/init.d/homehub /etc/init.d/homeusb \
     /etc/hotplug.d/block/92-homeusb /etc/hotplug.d/iface/92-homeusb /etc/hotplug.d/net/92-homeusb \
     /usr/libexec/rpcd/cudyhub
   chmod 644 /usr/share/luci/menu.d/cudyhub.json /usr/share/rpcd/acl.d/cudyhub.json \
-    /www/luci-static/resources/view/cudyhub.js
+    /www/luci-static/resources/view/cudyhub.js /etc/homehub/base.default.json
+  for file in /www/luci-static/resources/homehub/manifest.json \
+    /www/luci-static/resources/homehub/icon.svg \
+    /www/luci-static/resources/homehub/icon-180.png \
+    /www/luci-static/resources/homehub/icon-192.png \
+    /www/luci-static/resources/homehub/icon-512.png \
+    /www/luci-static/resources/homehub/icon-maskable-512.png; do
+    if [ -f "$file" ]; then
+      chown 0:0 "$file"
+      chmod 644 "$file"
+    fi
+  done
+  /etc/init.d/homehub enable >/dev/null
+  /etc/init.d/homeusb enable >/dev/null
+  /usr/libexec/rpcd/cudyhub croninit >/dev/null
+  ls /etc/rc.d/S*homehub >/dev/null 2>&1
+  ls /etc/rc.d/S*homeusb >/dev/null 2>&1
+  ls /etc/rc.d/S*cron >/dev/null 2>&1
+  grep -v "^[[:space:]]*#" /etc/crontabs/root | grep -q "/etc/homehub/maintenance # homehub-maintenance"
   '
 fi
 

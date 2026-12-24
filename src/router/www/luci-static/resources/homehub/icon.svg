@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="HomeHub">
+  <title>HomeHub</title>
+  <rect width="512" height="512" fill="#f5f5f5"/>
+  <g fill="none" stroke="#111111" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 236 256 112l160 124"/>
+    <path d="M144 149v233h224V149"/>
+  </g>
+  <g fill="none" stroke="#111111" stroke-width="20" stroke-linecap="round">
+    <path d="M229.5 307.5a37.5 37.5 0 0 1 53 0"/>
+    <path d="M207.9 285.9a68 68 0 0 1 96.2 0"/>
+    <path d="M186.7 264.7a98 98 0 0 1 138.6 0"/>
+  </g>
+  <circle cx="256" cy="334" r="12" fill="#111111"/>
+</svg>

@@ -10,7 +10,8 @@ umask 077
 mkdir -p "$ROOT/backups"
 
 "$SSH" '
-tar -czf - -C / \
+set --
+for path in \
   etc/homehub \
   etc/homeproxy \
   etc/init.d/homehub \
@@ -21,7 +22,18 @@ tar -czf - -C / \
   usr/libexec/rpcd/cudyhub \
   usr/share/luci/menu.d/cudyhub.json \
   usr/share/rpcd/acl.d/cudyhub.json \
-  www/luci-static/resources/view/cudyhub.js 2>/dev/null
+  www/luci-static/resources/view/cudyhub.js \
+  www/luci-static/resources/homehub; do
+  [ -e "/$path" ] && set -- "$@" "$path"
+done
+if [ "$#" -gt 0 ]; then
+  tar -czf - -C / "$@" 2>/dev/null
+else
+  marker=/tmp/homehub-empty-backup.marker
+  printf "HomeHub first-install backup: no router files existed yet\n" > "$marker"
+  tar -czf - -C /tmp homehub-empty-backup.marker
+  rm -f "$marker"
+fi
 ' > "$OUT"
 
 chmod 600 "$OUT"

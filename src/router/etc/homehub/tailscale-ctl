@@ -3,9 +3,26 @@ set -u
 
 case "${1:-}" in
     up)
+        SUBNET=$(ip -4 route show dev br-lan proto kernel scope link 2>/dev/null | awk '{print $1; exit}')
+        if [ -z "$SUBNET" ]; then
+            LAN_ADDR=$(ip -4 addr show br-lan 2>/dev/null | awk '/inet /{print $2; exit}')
+            [ -n "$LAN_ADDR" ] || LAN_ADDR="192.168.88.1/24"
+            SUBNET=$(echo "$LAN_ADDR" | awk -F'[./]' '{
+                ip=(($1*256+$2)*256+$3)*256+$4
+                p=($5==""?24:$5)+0
+                size=2^(32-p)
+                net=int(ip/size)*size
+                printf "%d.%d.%d.%d/%d", int(net/16777216)%256, int(net/65536)%256, int(net/256)%256, net%256, p
+            }')
+        fi
+        HOSTNAME=$(uci -q get system.@system[0].hostname 2>/dev/null || true)
+        [ -n "$HOSTNAME" ] || HOSTNAME=$(uci -q get system.system.hostname 2>/dev/null || true)
+        [ -n "$HOSTNAME" ] || HOSTNAME=$(hostname 2>/dev/null || true)
+        [ -n "$HOSTNAME" ] || HOSTNAME="openwrt"
+        /etc/init.d/tailscale enable >/dev/null 2>&1 || true
         /etc/init.d/tailscale start >/dev/null 2>&1 || true
-        tailscale set --advertise-routes=192.168.88.0/24 --accept-dns=false >/dev/null 2>&1 || true
-        tailscale up --timeout=12s --accept-dns=false --advertise-routes=192.168.88.0/24 --hostname=cudy-tr3600 >/tmp/tailscale-up.log 2>&1 || true
+        tailscale set --advertise-routes="$SUBNET" --accept-dns=false >/dev/null 2>&1 || true
+        tailscale up --timeout=12s --accept-dns=false --advertise-routes="$SUBNET" --hostname="$HOSTNAME" >/tmp/tailscale-up.log 2>&1 || true
         st=$(tailscale status --json 2>/dev/null || true)
         if echo "$st" | grep -q '"BackendState"[[:space:]]*:[[:space:]]*"Running"'; then
             echo 'Tailscale 已连接' > /var/run/homehub/job
@@ -17,6 +34,7 @@ case "${1:-}" in
         ;;
     down)
         tailscale down >/dev/null 2>&1 || true
+        /etc/init.d/tailscale disable >/dev/null 2>&1 || true
         echo 'Tailscale 已关闭' > /var/run/homehub/job
         ;;
 esac

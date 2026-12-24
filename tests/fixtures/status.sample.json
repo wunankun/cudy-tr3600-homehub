@@ -1,5 +1,17 @@
 {
-  "schedule": "04:00",
+  "schedule": "1,3,5 04:00",
+  "lan": {
+    "ip": "192.168.50.1",
+    "prefix": "192.168.50.",
+    "subnet": "192.168.50.0/24",
+    "poolStart": 100,
+    "poolEnd": 249
+  },
+  "system": {
+    "hostname": "lab-router",
+    "model": "Lab Router v2",
+    "release": "OpenWrt 24.10.0"
+  },
   "rules": {
     "ads": {
       "count": 103605,
@@ -22,7 +34,30 @@
       "updated": "2026-12-21T12:00:00Z"
     }
   },
-  "clients": [],
+  "clients": [
+    {
+      "mac": "3a:f3:f7:ea:ac:18",
+      "name": "Mac",
+      "ip": "192.168.50.156",
+      "band": "5G",
+      "tx": 1024,
+      "rx": 2048,
+      "fixed": true,
+      "fixedIp": "192.168.50.156",
+      "fixedManaged": true
+    },
+    {
+      "mac": "26:0e:cf:e4:4d:f7",
+      "name": "iPhone",
+      "ip": "192.168.50.207",
+      "band": "2.4G",
+      "tx": 1024,
+      "rx": 2048,
+      "fixed": false,
+      "fixedIp": "",
+      "fixedManaged": false
+    }
+  ],
   "countryNow": "🇺🇸 美国洛杉矶1号",
   "adsBypass": [],
   "aiFallback": "关闭",
@@ -32,7 +67,7 @@
   "static": {
     "ok": true,
     "checked": true,
-    "label": "美国固定 ISP（Proxiware）",
+    "label": "专属固定出口",
     "loaded": true,
     "error": "",
     "now": "StaticISP",
@@ -118,7 +153,7 @@
   },
   "tx": 2048,
   "rx": 4096,
-  "memory": 120000,
+  "memory": 42,
   "uptime": 7200,
   "countryAuto": "美国",
   "nodes": [
@@ -165,9 +200,9 @@
     "installed": true,
     "online": true,
     "subnetApproved": true,
-    "hostname": "cudy-tr3600",
+    "hostname": "lab-router",
     "relay": "sfo",
-    "subnet": "192.168.88.0/24",
+    "subnet": "192.168.50.0/24",
     "peers": 1,
     "state": "Running"
   },
@@ -175,7 +210,142 @@
   "white": "example.com",
   "black": "",
   "job": "全部正常",
-  "maintenance": 0,
+  "maintenance": 1790000000,
+  "events": [
+    {
+      "time": 1790000300,
+      "level": "ok",
+      "kind": "relay",
+      "message": "无线中继已连接"
+    },
+    {
+      "time": 1790000200,
+      "level": "info",
+      "kind": "guard",
+      "message": "已启用 90 秒配置保护：切换无线中继"
+    },
+    {
+      "time": 1790000100,
+      "level": "warn",
+      "kind": "heal",
+      "message": "DNS 服务未运行，已尝试自动重启"
+    },
+    {
+      "time": 1789999000,
+      "level": "info",
+      "kind": "boot",
+      "message": "HomeHub 服务已启动"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "20261222-120000-abc123",
+      "time": 1790000000,
+      "kind": "network",
+      "summary": "切换无线中继前自动快照"
+    },
+    {
+      "id": "20261222-110000-def456",
+      "time": 1789998000,
+      "kind": "wifi",
+      "summary": "修改本机 Wi-Fi 前自动快照"
+    }
+  ],
+  "guard": {
+    "pending": false
+  },
+  "thermal": {
+    "thresholds": [55, 65, 72, 80],
+    "hysteresis": 3,
+    "temp": 55.9,
+    "fan": 2,
+    "boost": false
+  },
+  "notify": {
+    "enabled": false,
+    "configured": false,
+    "provider": "ntfy",
+    "allowPrivate": false,
+    "expiryDays": 7,
+    "trafficPercent": 90,
+    "offlineMinutes": 3,
+    "lastTest": 0,
+    "lastError": ""
+  },
+  "heal": {
+    "enabled": true,
+    "offlineSince": 0,
+    "lastReason": "",
+    "stage": 0,
+    "cycle": 0,
+    "cooldownUntil": 0,
+    "lastAction": "",
+    "lastActionAt": 0,
+    "lastCheck": 1790000000
+  },
+  "netdiag": {
+    "time": 1790000000,
+    "ok": true,
+    "summary": "出口与分流正常",
+    "exit": {
+      "direct": {
+        "ip": "203.0.113.10",
+        "region": "中国 · 上海"
+      },
+      "proxy": {
+        "ip": "198.51.100.42",
+        "region": "美国 · 洛杉矶"
+      }
+    },
+    "items": [
+      {
+        "id": "cn",
+        "label": "国内直连",
+        "state": "ok",
+        "detail": "出口 IP 203.0.113.10 · 中国 · 上海"
+      },
+      {
+        "id": "global",
+        "label": "国外代理",
+        "state": "ok",
+        "detail": "出口 IP 198.51.100.42 · 美国 · 洛杉矶"
+      },
+      {
+        "id": "dns",
+        "label": "DNS 解析",
+        "state": "ok",
+        "detail": "国内与国外 DNS 解析正常"
+      }
+    ],
+    "services": [
+      {
+        "key": "openai",
+        "label": "OpenAI / Codex",
+        "state": "ok",
+        "detail": "198.51.100.42 · 美国"
+      },
+      {
+        "key": "claude",
+        "label": "Claude",
+        "state": "off",
+        "detail": "未启用，跟随默认分流"
+      },
+      {
+        "key": "google",
+        "label": "Google",
+        "state": "off",
+        "detail": "未启用，跟随默认分流"
+      },
+      {
+        "key": "gemini",
+        "label": "Gemini",
+        "state": "warn",
+        "detail": "服务线路探测失败"
+      }
+    ]
+  },
+  "netdiagRunning": false,
+  "snapshotMax": 6,
   "active": "home",
   "fan": 2,
   "boost": false,
@@ -244,7 +414,7 @@
     "driver": "",
     "netReady": false,
     "backup": true,
-    "share": false
+    "share": true
   },
   "auto": "🇺🇸 美国洛杉矶1号",
   "online": true,

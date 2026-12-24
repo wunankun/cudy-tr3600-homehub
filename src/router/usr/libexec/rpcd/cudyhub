@@ -1,8 +1,33 @@
 #!/bin/sh
 umask 077
 exec 2>/dev/null
-if [ "$2" = change ]; then
- exec 9>/var/run/homehub/change.lock
- flock -n 9 || { echo '{"error":"正在保存其他设置，请稍后再试"}'; exit 0; }
+mkdir -p /var/run/homehub || exit 1
+chmod 700 /var/run/homehub
+need_lock=0
+case "$1" in
+ call)
+  [ "$2" = change ] && need_lock=1
+  ;;
+ import|switch|bootretry|boot|init|guardinit|guardcheck|maintain|thermal|croninit|relayresume)
+  need_lock=1
+  ;;
+esac
+if [ "$need_lock" -eq 1 ]; then
+ exec 9>/var/run/homehub/change.lock || exit 1
+ locked=0
+ if flock -n 9; then locked=1; fi
+ if [ "$locked" -eq 0 ]; then
+  if [ "$1" = call ] && [ "$2" = change ]; then
+   echo '{"error":"正在保存其他设置，请稍后再试"}'
+   exit 0
+  fi
+  tries=0
+  while [ "$tries" -lt 120 ]; do
+   sleep 1
+   if flock -n 9; then locked=1; break; fi
+   tries=$((tries+1))
+  done
+ fi
+ [ "$locked" -eq 1 ] || exit 75
 fi
 exec lua /etc/homehub/manager.lua "$@"
