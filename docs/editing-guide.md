@@ -276,6 +276,7 @@ label.ch-check
 - `/etc/homehub/maintenance`：每分钟由 cron 运行，先 `flock -n 8` 保证单实例，再调用 `cudyhub maintain` 统一执行 guard/温控/DNS/通知/自愈；之后处理广告暂停到期和 USB 每日备份，最后写 `/var/run/homehub/maintenance-last`。`maintain` 拿不到 `change.lock` 时最多等待 120 秒，退出 `75` 则本轮跳过后续步骤，下一分钟重试。
 - `/etc/init.d/homehub`：开机异步执行 `cudyhub init`，由 `init` 先回滚未确认 guard、补齐并重启 cron、写启动事件，再恢复已保存中继；开机回滚失败时不继续恢复中继，保留 guard 并置 `deadline=0` 由维护重试。
 - `/etc/homehub/fan`：读取 `boost-until`，循环调用 `manager.lua thermal`，结束后清除加速标记并按配置曲线回落。它只读写 sysfs、`prefs` 和运行标记、可能追加高温事件，不改配置文件，有意不经过 `change.lock`；不要把这个例外用于配置写入口。
+- `/etc/homehub/traffic`：每 2 秒调用 `manager.lua traffic`，读取 Mihomo `/connections` 与无线关联表，按源设备 IP 累计非 `DIRECT` 连接的代理上下行；状态写入 `/var/run/homehub/proxy-traffic.json`。它只写内存盘，不占 `change.lock`。
 - `/usr/libexec/rpcd/cudyhub`：`call change` 与写配置/恢复网络的后台入口获取 `change.lock`；`call change` 冲突时立即返回 JSON 错误，后台命令每秒重试、最多 120 秒后退出 `75`。`refresh`、`netdiag`、`probe-static` 不占锁。`later()` 已关闭 fd 8 和 fd 9，新增后台任务要保持这个习惯。
 
 敏感文件写入必须使用 `write_private()`（目标目录可写时原子重命名并显式 `chmod 600`）；快照和 guard 目录用 `chmod 700`，不要依赖进程 umask。通知发送使用临时 `600` curl 配置文件 `-K`，并用 `curl --resolve` 固定已校验 IP，结束后立即删除临时文件。

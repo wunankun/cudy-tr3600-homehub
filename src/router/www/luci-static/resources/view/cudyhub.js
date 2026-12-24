@@ -196,13 +196,13 @@ body[data-page="admin-homehub"] #view{width:100%}
 #ch .ch-node-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-gap:8px;max-height:520px;overflow:auto;padding-right:2px}
 #ch button.ch-node{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:9px 11px;border-radius:8px;border:1px solid var(--ch-line-soft);background:var(--ch-surface);color:var(--ch-text);text-align:left;white-space:normal;box-shadow:none}
 #ch button.ch-node:hover{border-color:var(--ch-line);background:var(--ch-surface-2);color:var(--ch-text);filter:none}
-#ch button.ch-node.on{background:var(--ch-text);border-color:var(--ch-line);color:#ffffff}
-#ch button.ch-node.on:hover{background:#2b2b2b;color:#ffffff}
+#ch button.ch-node.on{background:var(--ch-surface);border-color:#2f8f5e;box-shadow:inset 0 0 0 1px #2f8f5e;color:var(--ch-text)}
+#ch button.ch-node.on:hover{background:var(--ch-surface);border-color:#2f8f5e;box-shadow:inset 0 0 0 1px #2f8f5e;color:var(--ch-text)}
 #ch .ch-node-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
 #ch .ch-node-name>span:last-child,#ch .ch-sub{filter:grayscale(1)}
 #ch .ch-node-dot{width:7px;height:7px}
 #ch .ch-node-meta{font-size:11px;color:var(--ch-muted);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
-#ch button.ch-node.on .ch-node-meta{color:#c7c7c7}
+#ch button.ch-node.on .ch-node-meta{color:#2f8f5e}
 #ch .ch-rule-form{display:grid;grid-template-columns:160px minmax(0,1fr) 140px auto;gap:10px;grid-gap:10px;align-items:end;margin-top:10px}
 #ch .ch-rule-form .ch-field{margin-top:0}
 #ch .ch-rule-form>button{min-height:42px}
@@ -231,7 +231,14 @@ body[data-page="admin-homehub"] #view{width:100%}
 #ch .ch-device:last-of-type{border-bottom:0;padding-bottom:4px}
 #ch .ch-device-ico{width:36px;height:36px;border-radius:9px;background:var(--ch-surface-2);border:1px solid var(--ch-line-soft);display:grid;place-items:center;color:var(--ch-text);flex:none}
 #ch .ch-device-ico svg{width:17px;height:17px}
-#ch .ch-device-info{min-width:0;flex:1 1 220px}
+#ch .ch-device-info{min-width:0;flex:0 0 190px}
+#ch .ch-device-meta{display:block;margin-top:2px;font-size:12px;color:var(--ch-muted);line-height:1.5;white-space:nowrap}
+#ch .ch-traffic-grid{display:flex;align-items:stretch;gap:5px;min-width:0}
+#ch .ch-traffic-box{display:grid;grid-template-columns:auto auto;grid-template-areas:"title up" "title down";column-gap:7px;grid-column-gap:7px;align-items:center;min-width:0;padding:4px 8px;border:1px solid var(--ch-line-soft);border-radius:6px;background:var(--ch-surface);color:var(--ch-text-2);font-size:11px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ch .ch-traffic-box b{grid-area:title;margin:0;color:var(--ch-text);font-size:11px;font-weight:650}
+#ch .ch-traffic-line{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#ch .ch-traffic-down{grid-area:down}
+#ch .ch-traffic-up{grid-area:up}
 #ch .ch-device-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 #ch .ch-device-name .ch-chip{padding:1px 7px;font-size:10.5px;line-height:1.5;font-weight:600}
 #ch .ch-device-name .ch-fix-trigger{min-height:24px;padding:2px 8px;border-radius:999px;border:1px solid var(--ch-line-soft);background:var(--ch-surface);color:var(--ch-text-2);font-size:11.5px;font-weight:600;line-height:1.25;gap:4px}
@@ -344,6 +351,8 @@ body[data-page="admin-homehub"] #view{width:100%}
 #ch .ch-stat-grid.ch-stat-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ch .ch-diag-grid{grid-template-columns:1fr}
 #ch .ch-device{flex-wrap:wrap}
+#ch .ch-device-info{flex:1 1 220px}
+#ch .ch-traffic-grid{flex:0 0 calc(100% - 48px);width:calc(100% - 48px);margin-left:48px}
 #ch .ch-device-toggles{width:calc(100% - 48px);flex-basis:calc(100% - 48px);justify-content:flex-start;margin-left:48px}
 #ch .ch-fix-editor{flex-direction:column;align-items:stretch;gap:9px}
 #ch .ch-fix-editor-actions{justify-content:flex-start}
@@ -420,8 +429,10 @@ body[data-page="admin-homehub"] #view{width:100%}
 #ch.ch-no-flex-gap .ch-rule>*+*{margin-left:12px}
 #ch.ch-no-flex-gap .ch-rule-right>*+*{margin-left:4px}
 #ch.ch-no-flex-gap .ch-device>.ch-device-ico,#ch.ch-no-flex-gap .ch-device>.ch-device-info{margin-right:12px}
+#ch.ch-no-flex-gap .ch-device>.ch-traffic-grid{margin-right:12px}
 #ch.ch-no-flex-gap .ch-device>.ch-fix-editor{margin-top:12px}
 #ch.ch-no-flex-gap .ch-device-name>*+*{margin-left:8px}
+#ch.ch-no-flex-gap .ch-traffic-grid>*+*{margin-left:5px}
 #ch.ch-no-flex-gap .ch-diag-summary>*+*{margin-left:12px}
 #ch.ch-no-flex-gap .ch-diag-item>*+*{margin-left:9px}
 #ch.ch-no-flex-gap .ch-pause-banner{margin-left:-6px;margin-right:-6px;margin-bottom:-12px}
@@ -1656,6 +1667,7 @@ return view.extend({
     const countrySel = select([['', '全部节点'], ...countries.map(c => [c.label, c.label + '（' + c.count + ' 个）'])]);
     const activeCountry = d.selected === 'CountryAuto' && d.countryAuto && countries.some(c => c.label === d.countryAuto) ? d.countryAuto : '';
     countrySel.value = activeCountry;
+    const liveNode = d.selected === 'Auto' ? d.auto : d.selected === 'CountryAuto' ? d.countryNow : d.selected;
     const currentNodeSub = el('ch-sub', picked);
     const currentNodeStatus = status(d.mode === 'direct' ? '已停用' : '生效中', d.mode === 'direct' ? 'warn' : 'ok');
     const drawNodes = () => {
@@ -1675,21 +1687,32 @@ return view.extend({
      search.placeholder = selectedCountry ? '在' + selectedCountry + '节点中搜索' : '搜索节点或地区';
      if (!filtered.length) { nodes.appendChild(note(selectedCountry ? '这个国家暂无可匹配的节点' : '没有匹配的节点')); return; }
      filtered.forEach(n => {
-      const active = d.selected === n.name;
+      const active = !!liveNode && liveNode === n.name;
       const b = button(null, async () => {
-       if (d.selected === n.name && !busy) { show('当前已使用该节点', 'ok'); return false; }
+       if (active && !busy) { show('当前已使用该节点', 'ok'); return false; }
        const oldMode = visualMode, oldCountry = visualCountry;
-       nodes.querySelectorAll('button.ch-node.on').forEach(x => x.classList.remove('on'));
+       const oldActive = nodes.querySelector('button.ch-node.on');
+       nodes.querySelectorAll('button.ch-node.on').forEach(x => {
+        x.classList.remove('on');
+        x.setAttribute('aria-pressed', 'false');
+       });
        b.classList.add('on');
+       b.dataset.active = '1';
+       b.setAttribute('aria-pressed', 'true');
        currentNodeSub.textContent = n.name;
        setChip(currentNodeStatus, '切换中', 'warn');
        visualMode = n.name;
        syncAutoVisual();
        const ok = await act('node', n.name, '', '节点已切换，新连接生效');
+       if (ok && oldActive) oldActive.removeAttribute('data-active');
        if (!ok && root.contains(b)) {
         b.classList.remove('on');
-        const old = nodes.querySelector('button.ch-node[data-active="1"]');
-        if (old) old.classList.add('on');
+        b.removeAttribute('data-active');
+        b.setAttribute('aria-pressed', 'false');
+        if (oldActive) {
+         oldActive.classList.add('on');
+         oldActive.setAttribute('aria-pressed', 'true');
+        }
         currentNodeSub.textContent = picked;
         setChip(currentNodeStatus, d.mode === 'direct' ? '已停用' : '生效中', d.mode === 'direct' ? 'warn' : 'ok');
         visualMode = oldMode;
@@ -1698,11 +1721,12 @@ return view.extend({
        }
       }, 'ch-node' + (active ? ' on' : ''));
       if (active) b.dataset.active = '1';
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
       if (n.kind) b.title = n.kind;
       const nodeState = n.alive === false ? 'err' : (n.delay === 0 ? 'warn' : 'ok');
       const nodeDot = span('ch-dot ch-node-dot ' + nodeState);
       b.appendChild(el('ch-node-name', nodeDot, span('', n.name)));
-      b.appendChild(span('ch-node-meta', n.delay ? n.delay + ' ms' : '暂无测速'));
+      b.appendChild(span('ch-node-meta', active ? '正在使用' + (n.delay ? ' · ' + n.delay + ' ms' : '') : (n.delay ? n.delay + ' ms' : '暂无测速')));
       nodes.appendChild(b);
      });
     };
@@ -2147,10 +2171,30 @@ return view.extend({
      adCheck.setAttribute('aria-label', (x.name || x.ip) + ' 广告过滤');
      adWrap.title = '开启：过滤广告 · 关闭：不过滤广告';
      adCheck.addEventListener('change', () => { adCheck.checked ? adBypass.delete(x.ip) : adBypass.add(x.ip); markDirty(); });
-     const meta = x.ip + ' · ' + (x.band || (isFixed ? '已固定 · 最近未连接' : '租约记录')) + (x.band ? ' · ↓ ' + bytes(x.tx || 0) + ' ↑ ' + bytes(x.rx || 0) : '');
+     const totalTx = Math.max(0, Number(x.tx) || 0);
+     const totalRx = Math.max(0, Number(x.rx) || 0);
+     const proxyTx = Math.min(totalTx, Math.max(0, Number(x.proxyTx) || 0));
+     const proxyRx = Math.min(totalRx, Math.max(0, Number(x.proxyRx) || 0));
+     const deviceMeta = span('ch-device-meta', x.ip + ' · ' + (x.band || (isFixed ? '已固定 · 最近未连接' : '租约记录')));
+     const traffic = x.band ? el('ch-traffic-grid',
+       el('ch-traffic-box',
+        mk('b', '', '直连'),
+        span('ch-traffic-line ch-traffic-up', '↑ ' + bytes(totalRx - proxyRx)),
+        span('ch-traffic-line ch-traffic-down', '↓ ' + bytes(totalTx - proxyTx))
+       ),
+       el('ch-traffic-box',
+        mk('b', '', '代理'),
+        span('ch-traffic-line ch-traffic-up', '↑ ' + bytes(proxyRx)),
+        span('ch-traffic-line ch-traffic-down', '↓ ' + bytes(proxyTx))
+       )
+      ) : null;
      const row = el('ch-device',
       el('ch-device-ico', ico('devices')),
-      el('ch-device-info', el('ch-device-name', el('ch-label', x.name || '设备'), fixTag), el('ch-sub', meta)),
+      el('ch-device-info',
+       el('ch-device-name', el('ch-label', x.name || '设备'), fixTag),
+       deviceMeta
+      ),
+      traffic,
       el('ch-device-toggles', el('ch-switch-group', proxyWrap, adWrap))
      );
      if (canEditFix) {
@@ -2174,7 +2218,7 @@ return view.extend({
      if (fixTag) row.querySelector('.ch-device-name').appendChild(fixTag);
      return row;
     });
-    add(wideWith('局域网设备', '点设备名称旁的“固定 IP”设置地址末三位（' + POOL_MIN + '–' + POOL_MAX + '）；火箭图标控制代理，AD 图标控制广告过滤。开关修改后点“保存设备设置”。', dirtyChip,
+    add(wideWith('局域网设备', '流量按当前无线连接分为直连与代理；点设备名称旁的“固定 IP”设置地址末三位（' + POOL_MIN + '–' + POOL_MAX + '）；火箭图标控制代理，AD 图标控制广告过滤。', dirtyChip,
      el('ch-stat-grid ch-stat-grid-4',
       el('ch-stat', span('', '设备总数'), mk('b', '', clients.length + ' 台')),
       el('ch-stat', span('', '已固定 IP'), fixedValue),

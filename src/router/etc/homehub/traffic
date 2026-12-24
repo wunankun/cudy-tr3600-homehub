@@ -1,0 +1,13 @@
+#!/bin/sh
+set -u
+umask 077
+
+mkdir -p /var/run/homehub
+chmod 700 /var/run/homehub
+exec 9>/var/run/homehub/traffic.lock
+flock -n 9 || exit 0
+
+while :; do
+    lua /etc/homehub/manager.lua traffic >/dev/null 2>&1 9>&- || true
+    sleep 2
+done

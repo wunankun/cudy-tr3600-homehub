@@ -125,6 +125,7 @@ local guard_path=dir..'guard'
 local notify_file=dir..'notify.json'
 local notify_state_file=dir..'notify-state.json'
 local heal_file=dir..'heal-state.json'
+local traffic_file=tmp..'proxy-traffic.json'
 local snapshot_files={
  'etc/config/network','etc/config/wireless','etc/config/firewall','etc/config/dhcp',
  'etc/homehub/prefs','etc/homehub/profiles','etc/homehub/active','etc/homehub/reboot-time',
@@ -416,17 +417,57 @@ local function uplink_health()
  if not direct then return false,'upstream' end
  return true,'ok'
 end
-local function internet_health()
- local healthy,reason=uplink_health()
- if not healthy then return false,reason end
+local function url_encode(s)
+ return (tostring(s):gsub('([^%w%-_%.~])',function(c) return string.format('%%%02X',string.byte(c)) end))
+end
+local function proxy_target_ok(port,url)
+ return ok('curl -4 -fsS --connect-timeout 2 --max-time 4 --proxy http://127.0.0.1:'..tonumber(port)..' -o /dev/null '..q(url))
+end
+local function proxy_dns_health()
+ local function answered(d)
+  return tonumber(d.Status)==0 and type(d.Answer)=='table' and #d.Answer>0
+ end
+ local cn=answered(api('/dns/query?name=www.baidu.com&type=A'))
+ local global=answered(api('/dns/query?name=www.google.com&type=A'))
+ return cn and global,cn,global
+end
+local function proxy_health()
  local p=parse(read(dir..'prefs'))
  if (p.mode or 'rule')=='direct' then return true,'ok' end
- if not ok('pidof mihomo >/dev/null 2>&1') then return false,'proxy' end
- if not ok("ip route show table 10990 | grep -q '^default'") then return false,'proxy' end
+ if not ok('pidof mihomo >/dev/null 2>&1') then return false,'core' end
+ if not ok("ip route show table 10990 | grep -q '^default'") or not ok("ip rule show | grep -q '^10990:'") then
+  return false,'route'
+ end
+ local version=api('/version')
+ if type(version.version)~='string' or version.version=='' then return false,'core' end
  local b=base_config()
  local port=tonumber(b['mixed-port']) or 7890
- if not ok('curl -4 -fsS --connect-timeout 2 --max-time 4 --proxy http://127.0.0.1:'..port..' -o /dev/null http://www.gstatic.com/generate_204') then return false,'proxy' end
- return true,'ok'
+ if proxy_target_ok(port,'http://www.gstatic.com/generate_204') or
+    proxy_target_ok(port,'http://cp.cloudflare.com/generate_204') then return true,'ok' end
+ local dnsOk,cn,global=proxy_dns_health()
+ if not dnsOk then return false,'dns',cn and '国内 DNS 正常，国外 DNS 异常' or 'DNS 解析异常' end
+ return false,'node','代理核心与 DNS 正常，但线路探测失败'
+end
+local function network_health()
+ local healthy,reason=uplink_health()
+ if not healthy then return false,reason end
+ return proxy_health()
+end
+local function internet_health()
+ local healthy,reason=network_health()
+ if not healthy and reason~='no-route' and reason~='upstream' then return false,'proxy' end
+ return healthy,reason
+end
+local function refresh_proxy_line(port)
+ local pick=api('/proxies/Pick')
+ local group=type(pick.now)=='string' and pick.now or ''
+ if group~='Auto' and group~='CountryAuto' then return false,'manual' end
+ local probe=url_encode('http://cp.cloudflare.com/generate_204')
+ ok('curl -fsS --max-time 9 --unix-socket /var/run/homehub/api.sock '..
+  q('http://localhost/group/'..group..'/delay?timeout=6000&url='..probe))
+ if proxy_target_ok(port,'http://www.gstatic.com/generate_204') or
+    proxy_target_ok(port,'http://cp.cloudflare.com/generate_204') then return true,group end
+ return false,group
 end
 local function guard_meta()
  local m=parse(read(guard_path..'/meta.json'))
@@ -973,7 +1014,7 @@ local function notification_checks()
 end
 local function heal_public()
  local st=parse(read(heal_file))
- local labels={['no-route']='无默认路由',upstream='外网不可达',proxy='代理链路异常',wifi='无线配置未生效',['offline-client']='管理连接未恢复',ok='正常'}
+ local labels={['no-route']='无默认路由',upstream='外网不可达',proxy='代理链路异常',core='代理核心异常',route='代理策略路由异常',dns='DNS 解析异常',node='代理线路不可用',wifi='无线配置未生效',['offline-client']='管理连接未恢复',ok='正常'}
  local p=prefs
  local enabled=not (type(p.watchdog)=='table' and p.watchdog.enabled==false)
  return {
@@ -1445,6 +1486,68 @@ local function backup_usb()
  return {ok=true,filename=name,path=dst}
 end
 
+local function collect_proxy_traffic()
+ local r=api('/connections')
+ if type(r)~='table' or type(r.connections)~='table' then return end
+ local leases={}
+ for mac,ip in read('/tmp/dhcp.leases'):gmatch('%d+ (%S+) (%S+) %S+') do leases[mac:lower()]=ip end
+ local active,assocOk={},false
+ for i=0,1 do
+  local o=parse(run('ubus -t 2 call iwinfo assoclist '..q(j.stringify({device='phy0.'..i..'-ap0'}))))
+  if type(o.results)=='table' then
+   assocOk=true
+   for _,x in ipairs(o.results) do
+    local mac=tostring(x.mac or ''):lower()
+    local ip=leases[mac]
+    if mac~='' and ip and ipv4_number(ip) then active[mac]=ip end
+   end
+  end
+ end
+ if not assocOk then return end
+ local old=parse(read(traffic_file))
+ local oldMacs=type(old.macs)=='table' and old.macs or {}
+ local oldConns=type(old.connections)=='table' and old.connections or {}
+ local oldDevices=type(old.devices)=='table' and old.devices or {}
+ local macs,devices,activeIps,resetIps,now={},{},{},{},os.time()
+ for mac,ip in pairs(active) do
+  activeIps[ip]=true
+  local prev=oldMacs[mac]
+  local keep=type(prev)=='table' and prev.ip==ip
+  if not keep then resetIps[ip]=true end
+  local d=keep and oldDevices[ip] or nil
+  devices[ip]={
+   down=type(d)=='table' and (tonumber(d.down) or 0) or 0,
+   up=type(d)=='table' and (tonumber(d.up) or 0) or 0
+  }
+  macs[mac]={ip=ip,seen=now}
+ end
+ local nextConns={}
+ for _,c in ipairs(r.connections) do
+  local meta=type(c.metadata)=='table' and c.metadata or {}
+  local ip=tostring(meta.sourceIP or '')
+  if activeIps[ip] then
+   local chains=type(c.chains)=='table' and c.chains or {}
+   local direct=#chains==0
+   for _,name in ipairs(chains) do if name=='DIRECT' or name=='REJECT' then direct=true end end
+   if not direct then
+    local id=type(c.id)=='string' and c.id or ''
+    if id=='' then id=tostring(c.start or '')..':'..ip..':'..tostring(meta.destinationIP or '')..':'..tostring(meta.destinationPort or '') end
+    local down=math.max(0,tonumber(c.download) or 0)
+    local up=math.max(0,tonumber(c.upload) or 0)
+    local prev=not resetIps[ip] and oldConns[id] or nil
+    local baseDown=type(prev)=='table' and prev.ip==ip and (tonumber(prev.down) or 0) or 0
+    local baseUp=type(prev)=='table' and prev.ip==ip and (tonumber(prev.up) or 0) or 0
+    local dd=down>=baseDown and down-baseDown or 0
+    local du=up>=baseUp and up-baseUp or 0
+    local d=devices[ip]
+    d.down=d.down+dd;d.up=d.up+du
+    nextConns[id]={ip=ip,down=down,up=up}
+   end
+  end
+ end
+ write_private(traffic_file,j.stringify({updated=now,macs=macs,devices=devices,connections=nextConns}))
+end
+
 local function state()
  local lan=lan_info()
  local sys=system_info()
@@ -1485,6 +1588,13 @@ local function state()
    clients[#clients+1]={mac=fx.mac,ip=fx.ip,name=fx.name~='' and fx.name or '设备',fixed=true,fixedIp=fx.ip,fixedManaged=fx.managed}
    seenMac[fx.mac]=true
   end
+ end
+ local proxyTraffic=parse(read(traffic_file))
+ local proxyDevices=type(proxyTraffic.devices)=='table' and proxyTraffic.devices or {}
+ for _,c in ipairs(clients) do
+  local d=type(proxyDevices[c.ip])=='table' and proxyDevices[c.ip] or {}
+  c.proxyTx=math.max(0,tonumber(d.down) or 0)
+  c.proxyRx=math.max(0,tonumber(d.up) or 0)
  end
  local profiles={};for id,v in pairs(saved) do profiles[#profiles+1]={id=id,name=v.ssid} end
  local counters='/sys/class/net/br-lan/statistics/'
@@ -1729,8 +1839,8 @@ local function watchdog_run()
  local st=parse(read(heal_file))
  local hadState=next(st)~=nil
  local now=os.time()
- local reasonLabels={['no-route']='无默认路由',upstream='外网不可达',proxy='代理链路异常'}
- local healthy,reason=internet_health()
+ local reasonLabels={['no-route']='无默认路由',upstream='外网不可达',proxy='代理链路异常',core='代理核心异常',route='代理策略路由异常',dns='DNS 解析异常',node='代理线路不可用'}
+ local healthy,reason=network_health()
  local reasonText=reasonLabels[reason] or '网络异常'
  if healthy then
   if not hadState then return end
@@ -1779,16 +1889,45 @@ local function watchdog_run()
  if now<(tonumber(st.cooldown_until) or 0) then
   return
  end
- if reason=='proxy' then
+ if reason=='node' then
+  local b=base_config()
+  local port=tonumber(b['mixed-port']) or 7890
+  local recovered,group=refresh_proxy_line(port)
+  local cycle=(tonumber(st.cycle) or 0)+1
+  st.cycle=cycle;st.stage=0
+  st.last_action_at=now
+  if recovered then
+   st.cooldown_until=now+120
+   st.last_action='刷新'..(group=='CountryAuto' and '国家自动' or '全球自动')..'线路并切换到可用节点'
+   log_event('warn','heal','代理线路异常，已刷新自动节点并恢复')
+  elseif group=='manual' then
+   st.cooldown_until=now+300
+   st.last_action='当前手动节点不可用，未自动切换'
+   log_event('warn','heal','代理线路异常；当前为手动节点，未自动切换或重启核心')
+  else
+   st.cooldown_until=now+300
+   st.last_action='自动节点复测后仍无可用线路'
+   log_event('warn','heal','代理线路异常；自动节点复测后仍不可用，未重启核心')
+  end
+ elseif reason=='dns' then
+  ok('/etc/init.d/dnsmasq restart')
+  local cycle=(tonumber(st.cycle) or 0)+1
+  st.cycle=cycle;st.stage=0
+  if cycle>=2 then ok('/etc/init.d/homeproxy restart') end
+  st.cooldown_until=now+math.min(3600,300*2^(math.min(cycle-1,4)))
+  st.last_action=cycle>=2 and 'DNS 解析持续异常，已重启代理核心与 DNS' or 'DNS 解析异常，已重启 DNS 服务'
+  st.last_action_at=now
+  log_event('warn','heal',cycle>=2 and 'DNS 解析持续异常，已重启代理核心与 DNS 服务' or 'DNS 解析异常，已重启 DNS 服务')
+ elseif reason=='core' or reason=='route' then
   ok('/etc/init.d/homeproxy restart')
   ok('/etc/init.d/dnsmasq restart')
   local cycle=(tonumber(st.cycle) or 0)+1
   st.cycle=cycle;st.stage=0
   local wait=math.min(3600,300*2^(math.min(cycle-1,4)))
   st.cooldown_until=now+wait
-  st.last_action='重启代理核心与 DNS 服务'
+  st.last_action=reason=='core' and '代理核心异常，已重启代理核心与 DNS' or '策略路由异常，已重启代理核心与 DNS'
   st.last_action_at=now
-  log_event('warn','heal','代理链路异常，已自动重启代理核心与 DNS 服务')
+  log_event('warn','heal',reason=='core' and '代理核心异常，已自动重启代理核心与 DNS 服务' or '代理策略路由异常，已自动重启代理核心与 DNS 服务')
  else
   local stage=tonumber(st.stage) or 0
   if stage==0 then
@@ -1833,9 +1972,6 @@ local function watchdog_run()
   st.last_action_at=now
  end
  heal_save(st)
-end
-local function url_encode(s)
- return (tostring(s):gsub('([^%w%-_%.~])',function(c) return string.format('%%%02X',string.byte(c)) end))
 end
 local function curl_public(url,proxyPort)
  local args='curl -4 -fsS --connect-timeout 3 --max-time 10 --max-filesize 65536'
@@ -2937,6 +3073,7 @@ if arg[1]=='import' then
 end
 if arg[1]=='guardcheck' then guard_check(arg[2]);return end
 if arg[1]=='thermal' then thermal_apply();return end
+if arg[1]=='traffic' then collect_proxy_traffic();return end
 if arg[1]=='maintain' then ensure_dir(tmp);periodic();return end
 if arg[1]=='relayresume' then
  ensure_dir(tmp)
@@ -2973,6 +3110,7 @@ if arg[1]=='croninit' then
  end
  ok('/etc/init.d/homehub enable')
  ok('/etc/init.d/homeusb enable')
+ ok('/etc/homehub/traffic </dev/null >/dev/null 2>&1 &')
  return
 end
 if arg[1]=='init' or arg[1]=='guardinit' then

@@ -4,4 +4,5 @@ start(){
  mkdir -p /var/run/homehub
  chmod 700 /var/run/homehub
  /usr/libexec/rpcd/cudyhub init >/dev/null 2>&1 &
+ /etc/homehub/traffic </dev/null >/dev/null 2>&1 &
 }

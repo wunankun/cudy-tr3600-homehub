@@ -19,6 +19,7 @@ etc/homehub/manager.lua
 etc/homehub/base.default.json
 etc/homehub/fan
 etc/homehub/maintenance
+etc/homehub/traffic
 etc/homehub/tailscale-ctl
 etc/homehub/usb-disk
 etc/homehub/usb-net

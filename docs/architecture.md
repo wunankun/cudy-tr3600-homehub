@@ -169,6 +169,7 @@ HomeHub 的长时间状态和敏感辅助配置都在 `/etc/homehub/`，运行�
 | `/var/run/homehub/pending` | 运行期，TTL 300 秒 | 待校验订阅 `{"url":...,"at":...}`；过期自动删除 |
 | `/var/run/homehub/boot-retry` / `boot-retry-at` | 运行期，TTL 600 秒 | 开机中继重试标记与时间戳；过期时成对清理 |
 | `/var/run/homehub/netdiag.json` | 运行期 | 最近一次主动网络诊断报告 |
+| `/var/run/homehub/proxy-traffic.json` | 运行期 | 按无线设备 IP 累计的代理上下行字节与活动连接游标 |
 | `/var/run/homehub/boost-until` | 运行期 | 风扇加速结束时间戳 |
 | `/var/run/homehub/maintenance-last` | 运行期 | 最近一次核心维护成功时间 |
 
@@ -201,9 +202,9 @@ HomeHub 的长时间状态和敏感辅助配置都在 `/etc/homehub/`，运行�
 - 事件写入使用固定级别（`info`/`ok`/`warn`/`err`）和固定类型（`boot`、`relay`、`subscription`、`thermal`、`heal`、`guard`、`snapshot`、`notify`、`system`、`schedule`）；消息清控制字符、截断到 240 字节，不写入通知 URL、订阅地址、Wi-Fi 密码或节点凭据。
 - 首页“运行事件”显示最新 12 条，支持确认后清空；`status.events` 返回最近 20 条。事件文件超过 120 行时由每分钟维护裁剪为最后 100 行，不会无限增长。
 - 联网页“网络诊断与自愈”主动探测直连出口 IP/地区、代理出口 IP/地区、国内与国外 DNS、国内直连/国外代理以及 OpenAI、Claude、Google、Gemini 四个稳定服务；公网出口由第三方服务查询，结果只写入 `/var/run/homehub/netdiag.json`，不写入事件。
-- 自愈开关保存在 `prefs.watchdog.enabled`，缺省视为开启。`watchdog_run()` 用连续失败时间而不是单次失败计数：约 180 秒无法正常联网才动作，任一探测成功后重置。短于 180 秒、未触发通知也未执行修复的瞬时波动不写事件；真正可见的异常恢复时记录失败原因、持续时长以及是否执行过自动修复，新失败周期会重置连续健康计时。
+- 自愈开关保存在 `prefs.watchdog.enabled`，缺省视为开启。`watchdog_run()` 用连续失败时间而不是单次失败计数：约 180 秒无法正常联网才动作，任一探测成功后重置。代理健康同时探测多个境外目标，并区分核心/API、策略路由、DNS 和具体节点线路；短于 180 秒、未触发通知也未执行修复的瞬时波动不写事件，真正可见的异常恢复时记录失败原因、持续时长以及是否执行过自动修复。
 - 自愈跳过未确认 guard、配置切换中、`link.json` 待执行（TTL 180 秒）、`boot-retry` 待执行（TTL 600 秒）、开机不足 120 秒和已关闭开关的状态；过期标记读取时会自动清理，不会永久卡住自愈。
-- 动作顺序为：有已保存中继时先重连；否则拉起 WAN/USB 与 DNS；下一阶段重载网络与 DHCP；最后重启代理核心。若明确判定代理链路异常，则直接重启 Homeproxy 与 DNS，采用 5 分钟起的指数退避。每次动作记录事件，普通阶段冷却 120 秒，完整循环采用最长约 2 小时的指数退避，健康 5 分钟后清空状态；不会自动重启路由器。
+- 上游网络异常时，有已保存中继就先重连，否则拉起 WAN/USB 与 DNS；下一阶段重载网络与 DHCP，最后才重启代理核心。确认 Mihomo 进程/API 异常或策略路由丢失时重启 Homeproxy 与 DNS；DNS 异常先重启 dnsmasq，连续失败后再重启核心。纯节点线路故障只刷新当前“全球自动”或“按国家自动”分组并重选可用线路，手动节点不会被静默切换，也不会因节点故障重启核心。每次动作记录事件并采用冷却与退避，健康 5 分钟后清空状态；不会自动重启路由器。
 
 #### 温控与通知
 
@@ -230,6 +231,7 @@ HomeHub 的长时间状态和敏感辅助配置都在 `/etc/homehub/`，运行�
 - `/etc/init.d/homeusb`：打开 USB 供电、启动 USB 联网、扫描存储。
 - `/etc/homehub/maintenance`：由 cron 每分钟执行，先以 `flock` 保证单实例并调用 `cudyhub maintain`（统一执行 guard 检查、温控、DNS 检查、通知与自愈），再处理广告暂停到期和 USB 每日备份，最后更新 `maintenance-last`。`maintain` 会获取 `change.lock`，最多等待 120 秒；超时退出 `75` 时本轮直接结束，不更新 `maintenance-last`，下一分钟 cron 再试。
 - `/etc/homehub/fan`：风扇加速控制；读取 `boost-until` 并重复调用 `manager.lua thermal`，结束后清除标记并按当前曲线回落。该硬件循环只改动风扇与运行标记、可能追加高温事件，不改配置文件，因此不经过 rpcd 的 `change.lock`。
+- `/etc/homehub/traffic`：以 `flock` 保证单实例，每 2 秒调用 `manager.lua traffic`，读取 Mihomo `/connections` 与无线关联表，按当前无线设备 IP 累计非 `DIRECT` 连接的代理上下行增量；只写 `/var/run/homehub/proxy-traffic.json`，不写闪存，也不占用 `change.lock`。
 - `/etc/homehub/usb-net`、`usb-disk`：USB 联网与磁盘管理。
 - `/etc/hotplug.d/.../92-homeusb`：USB 网卡和块设备热插拔处理。
 - `/etc/homehub/tailscale-ctl`：Tailscale 状态查询与控制；`up` 启用并启动开机自启，`down` 关闭并停用开机自启，保证界面关闭状态重启后保持。

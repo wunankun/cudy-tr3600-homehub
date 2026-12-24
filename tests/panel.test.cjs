@@ -19,6 +19,7 @@ const MANIFEST_FILE = path.join(HOMEHUB_DIR, 'manifest.json');
 const MANAGER_FILE = path.join(ROOT, 'src/router/etc/homehub/manager.lua');
 const MAINTENANCE_FILE = path.join(ROOT, 'src/router/etc/homehub/maintenance');
 const FAN_FILE = path.join(ROOT, 'src/router/etc/homehub/fan');
+const TRAFFIC_FILE = path.join(ROOT, 'src/router/etc/homehub/traffic');
 const TAILSCALE_FILE = path.join(ROOT, 'src/router/etc/homehub/tailscale-ctl');
 const RPCD_FILE = path.join(ROOT, 'src/router/usr/libexec/rpcd/cudyhub');
 const INIT_FILE = path.join(ROOT, 'src/router/etc/init.d/homehub');
@@ -44,11 +45,13 @@ const fixture = JSON.parse(fs.readFileSync(FIXTURE_FILE, 'utf8'));
 fixture.clients = [
   {
     mac: '3a:f3:f7:ea:ac:18', name: 'Mac', ip: '192.168.50.156', band: '5G',
-    tx: 1024, rx: 2048, fixed: true, fixedIp: '192.168.50.156', fixedManaged: true
+    tx: 1024, rx: 2048, proxyTx: 512, proxyRx: 256,
+    fixed: true, fixedIp: '192.168.50.156', fixedManaged: true
   },
   {
     mac: '26:0e:cf:e4:4d:f7', name: 'iPhone', ip: '192.168.50.207', band: '2.4G',
-    tx: 1024, rx: 2048, fixed: false, fixedIp: '', fixedManaged: false
+    tx: 1024, rx: 2048, proxyTx: 1024, proxyRx: 2048,
+    fixed: false, fixedIp: '', fixedManaged: false
   }
 ];
 fixture.direct = '';
@@ -63,6 +66,7 @@ assert.deepStrictEqual(
 assert.equal(defaultBase['proxy-providers'].provider.path, './nodes.yaml');
 assert(defaultBase['proxy-providers'].provider.url.includes('provider.example'));
 assert(fs.readFileSync(path.join(ROOT, 'scripts/panel-files.sh'), 'utf8').includes('etc/homehub/base.default.json'));
+assert(fs.readFileSync(path.join(ROOT, 'scripts/panel-files.sh'), 'utf8').includes('etc/homehub/traffic'));
 const examplePrefs = JSON.parse(fs.readFileSync(EXAMPLE_PREFS_FILE, 'utf8'));
 assert(Array.isArray(examplePrefs.rules), 'example prefs should store custom rules under the backend rules field');
 assert(!Object.prototype.hasOwnProperty.call(examplePrefs, 'customRules'),
@@ -194,6 +198,10 @@ document.body.append(root);
       assert(content.querySelectorAll('.ch-node').length > 1);
       const autoCards = [...content.querySelectorAll('.ch-auto-grid > .ch-auto-card')];
       assert.equal(autoCards.length, 2);
+      const activeNodeButtons = [...content.querySelectorAll('.ch-node.on')];
+      assert.equal(activeNodeButtons.length, 1, 'auto mode should highlight the actual node in use');
+      assert(activeNodeButtons[0].textContent.includes(fixture.auto));
+      assert(activeNodeButtons[0].textContent.includes('正在使用'));
       const stableRows = [...content.querySelectorAll('.ch-stable-row')];
       assert.equal(stableRows.length, 4);
       assert.deepEqual(stableRows.map(row => row.dataset.stable), ['openai', 'claude', 'google', 'gemini']);
@@ -319,6 +327,25 @@ document.body.append(root);
       const rows = [...content.querySelectorAll('.ch-device')];
       const macRow = rows.find(row => row.textContent.includes('Mac'));
       const phoneRow = rows.find(row => row.textContent.includes('iPhone') && !row.textContent.includes('KKK'));
+      const trafficBoxes = [...macRow.querySelectorAll('.ch-traffic-box')];
+      assert.equal(trafficBoxes.length, 2, 'device traffic should use separate direct and proxy boxes');
+      assert(trafficBoxes[0].textContent.includes('直连'));
+      assert(trafficBoxes[0].textContent.includes('↓ 512 B'));
+      assert(trafficBoxes[0].textContent.includes('↑ 2 KB'));
+      assert.equal(trafficBoxes[0].querySelectorAll('.ch-traffic-line').length, 2);
+      assert(trafficBoxes[0].querySelector('.ch-traffic-down') && trafficBoxes[0].querySelector('.ch-traffic-up'));
+      const firstTrafficLines = [...trafficBoxes[0].querySelectorAll('.ch-traffic-line')];
+      assert(firstTrafficLines[0].textContent.startsWith('↑') && firstTrafficLines[1].textContent.startsWith('↓'));
+      assert(trafficBoxes[1].textContent.includes('代理'));
+      assert(trafficBoxes[1].textContent.includes('↓ 512 B'));
+      assert(trafficBoxes[1].textContent.includes('↑ 256 B'));
+      assert.equal(trafficBoxes[1].querySelectorAll('.ch-traffic-line').length, 2);
+      assert(!macRow.textContent.includes('普通'));
+      const deviceInfo = macRow.querySelector('.ch-device-info');
+      assert(deviceInfo && deviceInfo.querySelector(':scope > .ch-device-name') &&
+        deviceInfo.querySelector(':scope > .ch-device-meta') &&
+        trafficBoxes[0].closest('.ch-traffic-grid').parentElement === macRow,
+        'device name and IP should keep the original two-line layout and traffic should follow the whole info block');
       const macTrigger = macRow.querySelector('.ch-fix-trigger');
       const phoneTrigger = phoneRow.querySelector('.ch-fix-trigger');
       assert(macTrigger && macTrigger.textContent.includes('已固定 IP') && macTrigger.textContent.includes('编辑'));
@@ -675,6 +702,19 @@ document.body.append(root);
   assert.equal(JSON.parse(dynamicFixCall[3]).ip, '10.20.30.75');
   await new Promise(resolve => setTimeout(resolve, 950));
 
+  const countryActiveData = clone(fixture);
+  countryActiveData.selected = 'CountryAuto';
+  countryActiveData.countryAuto = '美国';
+  countryActiveData.countryNow = '🇺🇸 美国洛杉矶1号';
+  const countryActiveRoot = view.render(countryActiveData);
+  document.body.append(countryActiveRoot);
+  const countryActiveProxy = navTo(countryActiveRoot, '代理');
+  const countryActiveNode = countryActiveProxy.querySelector('.ch-node.on');
+  assert(countryActiveNode, 'country auto mode should highlight the actual node in use');
+  assert(countryActiveNode.textContent.includes(countryActiveData.countryNow));
+  assert(countryActiveNode.textContent.includes('正在使用'));
+  countryActiveRoot.remove();
+
   const freshData = clone(fixture);
   freshData.nodes = [];
   freshData.countries = [];
@@ -726,6 +766,7 @@ document.body.append(root);
 
   const maintenanceSource = fs.readFileSync(MAINTENANCE_FILE, 'utf8');
   const fanSource = fs.readFileSync(FAN_FILE, 'utf8');
+  const trafficSource = fs.readFileSync(TRAFFIC_FILE, 'utf8');
   const rpcdSource = fs.readFileSync(RPCD_FILE, 'utf8');
   const initSource = fs.readFileSync(INIT_FILE, 'utf8');
   const sourceBetween = (source, start, end, label) => {
@@ -737,6 +778,17 @@ document.body.append(root);
 
   assert(managerSource.includes('local function write_private') && managerSource.includes('write_private('),
     'private state writes should use write_private');
+  const trafficCollectorBlock = sourceBetween(managerSource, 'local function collect_proxy_traffic', 'local function state');
+  assert(trafficCollectorBlock.includes("api('/connections')") && trafficCollectorBlock.includes('sourceIP') &&
+    trafficCollectorBlock.includes("name=='DIRECT'") && trafficCollectorBlock.includes('write_private(traffic_file'),
+    'proxy traffic collector should accumulate only non-DIRECT connections per source IP');
+  assert(managerSource.includes("c.proxyTx=math.max") && managerSource.includes("c.proxyRx=math.max") &&
+    managerSource.includes("if arg[1]=='traffic' then collect_proxy_traffic()"),
+    'status should expose proxy bytes and CLI should collect them');
+  assert(trafficSource.includes('flock -n 9') && trafficSource.includes('manager.lua traffic') &&
+    trafficSource.includes('sleep 2'), 'traffic collector should be a single low-frequency background loop');
+  assert(initSource.includes('/etc/homehub/traffic') && managerSource.includes("ok('/etc/homehub/traffic"),
+    'boot and deployment should start the traffic collector');
   assert(managerSource.includes('chmod 600'), 'private writes should enforce mode 600');
   assert((managerSource.match(/curl[^\n]* -K /g) || []).length >= 1,
     'curl requests containing secrets should use configuration files');
@@ -814,6 +866,14 @@ document.body.append(root);
   const durationBlock = sourceBetween(managerSource, 'local function duration_text', 'local function read_events');
   assert(durationBlock.includes('mins>=120') && durationBlock.includes("' 分钟'"),
     'event messages should format incident durations readably');
+  const proxyHealthBlock = sourceBetween(managerSource, 'local function proxy_health', 'local function network_health');
+  assert(proxyHealthBlock.includes('http://www.gstatic.com/generate_204') &&
+    proxyHealthBlock.includes('http://cp.cloudflare.com/generate_204') &&
+    proxyHealthBlock.includes('proxy_dns_health'),
+    'proxy health checks should use multiple targets and separate DNS failures');
+  assert(proxyHealthBlock.includes("return false,'core'") && proxyHealthBlock.includes("return false,'route'") &&
+    proxyHealthBlock.includes("return false,'dns'") && proxyHealthBlock.includes("return false,'node'"),
+    'proxy health checks should distinguish core, route, DNS, and node failures');
   const watchdogRunBlock = sourceBetween(managerSource, 'local function watchdog_run', 'local function netdiag_run');
   assert(watchdogRunBlock.includes('local visible=') && watchdogRunBlock.includes('st.offline_logged==true') &&
     watchdogRunBlock.includes('duration>=180') && watchdogRunBlock.includes('repaired'),
@@ -821,6 +881,14 @@ document.body.append(root);
   assert(watchdogRunBlock.includes('原因：') && watchdogRunBlock.includes('持续 ') &&
     watchdogRunBlock.includes('期间已自动修复'),
     'recovery events should include failure reason, duration, and repair outcome');
+  const nodeHealBlock = sourceBetween(watchdogRunBlock, "if reason=='node'", "elseif reason=='dns'");
+  assert(nodeHealBlock.includes('refresh_proxy_line') && nodeHealBlock.includes('未重启核心') &&
+    !nodeHealBlock.includes('/etc/init.d/homeproxy restart'),
+    'node failures should refresh the active automatic group without restarting the proxy core');
+  const dnsHealBlock = sourceBetween(watchdogRunBlock, "elseif reason=='dns'", "elseif reason=='core'");
+  assert(dnsHealBlock.includes('/etc/init.d/dnsmasq restart') && dnsHealBlock.includes('cycle>=2') &&
+    dnsHealBlock.includes('/etc/init.d/homeproxy restart'),
+    'DNS failures should restart dnsmasq first and restart the core only after repeated failure');
   assert(managerSource.includes('if #lines<=120 then return end') &&
     managerSource.includes('for i=#lines-99,#lines'), 'event log must stay bounded');
   const ensureCronBlock = sourceBetween(managerSource, 'local function ensure_maintenance_cron', 'local function snapshot_meta');
@@ -872,6 +940,12 @@ document.body.append(root);
     'full deploy should enable required boot services');
   assert(deploySource.includes('chown 0:0') && deploySource.includes('chmod 700 /etc/homehub'),
     'deploy should normalize ownership and protect the HomeHub config directory');
+  assert(deploySource.includes('/etc/homehub/traffic') &&
+    deploySource.includes('chmod 755 /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/traffic'),
+    'deploy should install and mark the traffic collector executable');
+  assert((deploySource.match(/touch \/lib\/apk\/db\/installed/g) || []).length >= 2 &&
+    deploySource.includes('/usr/lib/opkg/status'),
+    'UI and full deploys should advance the LuCI resource version to invalidate cached scripts');
   assert(!deploySource.includes('croninit >/dev/null 2>&1 || true') &&
     deploySource.includes('grep -q "/etc/homehub/maintenance # homehub-maintenance"'),
     'deploy should fail if maintenance cron initialization does not take effect');
@@ -885,6 +959,15 @@ document.body.append(root);
   assert(!/\.at\s*\(/.test(viewSource), 'panel must not use Array.prototype.at on older Safari');
   assert(!/\?\./.test(viewSource), 'panel must not use optional chaining on older Safari');
   assert(!/\bserviceWorker\b/i.test(viewSource), 'PWA should not register a service worker');
+  assert(viewSource.includes('#ch button.ch-node.on{background:var(--ch-surface);border-color:#2f8f5e;box-shadow:inset 0 0 0 1px #2f8f5e;color:var(--ch-text)}') &&
+    viewSource.includes('grid-template-areas:"title up" "title down"') &&
+    viewSource.includes('#ch .ch-traffic-down{grid-area:down}') &&
+    viewSource.includes('#ch .ch-traffic-up{grid-area:up}') &&
+    viewSource.includes('#ch .ch-device-info{min-width:0;flex:0 0 190px}') &&
+    viewSource.includes('#ch .ch-device-meta{display:block;margin-top:2px;font-size:12px;color:var(--ch-muted);line-height:1.5;white-space:nowrap}') &&
+    viewSource.includes('#ch .ch-traffic-grid{display:flex;align-items:stretch;gap:5px;min-width:0}') &&
+    viewSource.includes('#ch .ch-device-toggles{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap;flex:none;margin-left:auto}'),
+    'traffic boxes should share a fixed column and the switches should stay at the far right');
   assert(!fs.existsSync(path.join(HOMEHUB_DIR, 'sw.js')), 'PWA assets should not ship a service worker');
 
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8'));

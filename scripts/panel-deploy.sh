@@ -58,6 +58,11 @@ if [ "$MODE" = ui ]; then
       chmod 644 "$file"
     fi
   done
+  if [ -f /lib/apk/db/installed ]; then
+    touch /lib/apk/db/installed
+  elif [ -f /usr/lib/opkg/status ]; then
+    touch /usr/lib/opkg/status
+  fi
   '
 else
   # shellcheck disable=SC2086
@@ -75,13 +80,13 @@ else
   [ -f /etc/homehub/manager.lua ] || exit 1
   [ -f /www/luci-static/resources/view/cudyhub.js ] || exit 1
   chown 0:0 /etc/homehub/manager.lua /etc/homehub/base.default.json \
-    /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/tailscale-ctl \
+    /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/traffic /etc/homehub/tailscale-ctl \
     /etc/homehub/usb-disk /etc/homehub/usb-net /etc/init.d/homehub /etc/init.d/homeusb \
     /etc/hotplug.d/block/92-homeusb /etc/hotplug.d/iface/92-homeusb /etc/hotplug.d/net/92-homeusb \
     /usr/libexec/rpcd/cudyhub /usr/share/luci/menu.d/cudyhub.json \
     /usr/share/rpcd/acl.d/cudyhub.json /www/luci-static/resources/view/cudyhub.js
   chmod 600 /etc/homehub/manager.lua
-  chmod 755 /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/tailscale-ctl \
+  chmod 755 /etc/homehub/fan /etc/homehub/maintenance /etc/homehub/traffic /etc/homehub/tailscale-ctl \
     /etc/homehub/usb-disk /etc/homehub/usb-net /etc/init.d/homehub /etc/init.d/homeusb \
     /etc/hotplug.d/block/92-homeusb /etc/hotplug.d/iface/92-homeusb /etc/hotplug.d/net/92-homeusb \
     /usr/libexec/rpcd/cudyhub
@@ -98,6 +103,11 @@ else
       chmod 644 "$file"
     fi
   done
+  if [ -f /lib/apk/db/installed ]; then
+    touch /lib/apk/db/installed
+  elif [ -f /usr/lib/opkg/status ]; then
+    touch /usr/lib/opkg/status
+  fi
   /etc/init.d/homehub enable >/dev/null
   /etc/init.d/homeusb enable >/dev/null
   /usr/libexec/rpcd/cudyhub croninit >/dev/null
