@@ -775,6 +775,30 @@ document.body.append(root);
     const to = end ? source.indexOf(end, from + start.length) : -1;
     return source.slice(from, to >= 0 ? to : source.length);
   };
+  const geminiStableBlock = sourceBetween(managerSource, "{key='gemini'", "{key='google'");
+  for (const domain of [
+    'antigravity.google',
+    'aicode.googleapis.com',
+    'cloudcode-pa.googleapis.com',
+    'daily-cloudcode-pa.googleapis.com',
+    'businessaicode.googleapis.com',
+    'aiplatform.googleapis.com',
+    'discoveryengine.googleapis.com',
+    'cloudresourcemanager.googleapis.com',
+    'accounts.google.com',
+    'oauth2.googleapis.com',
+    'sts.googleapis.com',
+    'www.googleapis.com',
+    'storage.googleapis.com',
+    'rep.googleapis.com',
+    'private.googleapis.com',
+    'restricted.googleapis.com',
+    'lh3.googleusercontent.com',
+    'antigravity-hub-auto-updater-974169037036.us-central1.run.app',
+    'antigravity-cli-auto-updater-974169037036.us-central1.run.app'
+  ]) {
+    assert(geminiStableBlock.includes(`'${domain}'`), `GeminiStable should include Antigravity endpoint ${domain}`);
+  }
 
   assert(managerSource.includes('local function write_private') && managerSource.includes('write_private('),
     'private state writes should use write_private');
@@ -785,6 +809,19 @@ document.body.append(root);
   assert(managerSource.includes("c.proxyTx=math.max") && managerSource.includes("c.proxyRx=math.max") &&
     managerSource.includes("if arg[1]=='traffic' then collect_proxy_traffic()"),
     'status should expose proxy bytes and CLI should collect them');
+  assert(managerSource.includes("interval=1800,tolerance=50,lazy=true") &&
+    managerSource.includes("provider['health-check'].interval=3600"),
+    'automatic node groups should test every 30 minutes while provider health checks remain hourly');
+  const quicRejectAt = managerSource.indexOf("AND,((NETWORK,UDP),(DST-PORT,443)),REJECT");
+  const cnSitesAt = managerSource.indexOf("RULE-SET,cn-sites,DIRECT");
+  const nonCnAt = managerSource.indexOf("RULE-SET,non-cn,Pick");
+  assert(quicRejectAt >= 0 && cnSitesAt >= 0 && nonCnAt >= 0 &&
+    quicRejectAt < cnSitesAt && quicRejectAt < nonCnAt,
+    'QUIC UDP/443 rejection should run before cn-sites and non-cn routing');
+  const appleDirectAt = managerSource.indexOf('for _,d in ipairs(apple_direct_domains) do add(\'DOMAIN,\'..d..\',DIRECT\') end');
+  assert(managerSource.includes("local apple_direct_domains={'amp-api-search-edge.apps.apple.com'}") &&
+    appleDirectAt >= 0 && appleDirectAt < cnSitesAt && appleDirectAt < nonCnAt,
+    'App Store search endpoint should be direct before cn-sites and non-cn routing in rule mode');
   assert(trafficSource.includes('flock -n 9') && trafficSource.includes('manager.lua traffic') &&
     trafficSource.includes('sleep 2'), 'traffic collector should be a single low-frequency background loop');
   assert(initSource.includes('/etc/homehub/traffic') && managerSource.includes("ok('/etc/homehub/traffic"),

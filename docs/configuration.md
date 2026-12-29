@@ -63,6 +63,8 @@
 
 `rebuild()` 会拒绝模板占位地址（`provider.example` 或 `REPLACE_WITH_YOUR_SUBSCRIPTION_TOKEN`），避免首次安装时尚未填写订阅就覆盖运行配置。
 
+自动节点组使用 `url-test`，周期测速间隔为 1800 秒（30 分钟）；订阅节点健康检查保持每小时一次。面板中的“重新测速”仍会立即触发手动测速。
+
 ### DNS
 
 当前 DNS 结构：
@@ -98,12 +100,16 @@ IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
 IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
 IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
 RULE-SET,cn-sites,DIRECT
+RULE-SET,non-cn,Pick
 RULE-SET,cn-ip,DIRECT,no-resolve
 MATCH,Pick
 ```
 
-`rebuild()` 会在这之前插入广告拦截、设备排除条件和稳定服务规则。`direct` 模式会把最终兜底改为 `MATCH,DIRECT`。
+`rebuild()` 会在这之前插入广告拦截、设备排除条件和稳定服务规则。非直连模式下，UDP/443 的 QUIC 拦截位于国内/国外域名分流之前，让应用回退到 TCP，避免 QUIC 经代理链路卡住。`direct` 模式会跳过 QUIC 拦截并把最终兜底改为 `MATCH,DIRECT`。
+
+`rule` 模式下，App Store 搜索接口 `amp-api-search-edge.apps.apple.com` 固定走 `DIRECT`。部分代理节点会在该接口的 TLS 握手阶段断开，而直连和普通 App Store 列表接口正常；这一规则只影响 App Store 搜索，不改变其他 Apple 域名的分流。
 
 ## prefs
 

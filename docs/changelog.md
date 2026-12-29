@@ -1,5 +1,24 @@
 # 改动记录
 
+## 2026-12-29 App Store 搜索接口固定直连
+
+- 实测 `amp-api-search-edge.apps.apple.com` 经洛杉矶3号节点时 TLS 握手被断开，而直连、洛杉矶1号和2号正常；App Store 列表接口不受影响。
+- 在 `rule` 模式下将该搜索接口固定为 `DIRECT`，不影响其他 Apple 域名和全局模式，避免自动选速再次选到导致搜索失败的节点。
+
+## 2026-12-29 修复 QUIC 拦截规则顺序
+
+- 将非直连模式的 `AND,((NETWORK,UDP),(DST-PORT,443)),REJECT` 移到 `cn-sites` / `non-cn` 域名分流之前，避免 Apple App Store 等国外流量的 QUIC 先命中代理规则后卡住。
+- 该调整让 App Store 的 UDP/443 请求及时回退到正常 TCP；`direct` 模式仍跳过拦截，`all` 模式行为保持不变。
+
+## 2026-12-26 Antigravity 域名并入 Gemini 稳定组
+
+- 将 Google Antigravity 的 `antigravity.google`、`aicode.googleapis.com`、`cloudcode-pa.googleapis.com`、区域 `businessaicode` / `aiplatform` / `discoveryengine` 端点、`cloudresourcemanager.googleapis.com` 及自动更新 `run.app` 域名加入 `GeminiStable` 规则，避免这些流量落到普通自动组。
+- 将 Antigravity 完整链路涉及的共享 Google 域名 `accounts.google.com`、`oauth2.googleapis.com`、`sts.googleapis.com`、`www.googleapis.com`、`storage.googleapis.com`、`rep.googleapis.com`、`private.googleapis.com`、`restricted.googleapis.com` 与 `lh3.googleusercontent.com` 一并加入 `GeminiStable`。启用 Gemini 稳定服务后，这些共享域名也会走该服务的固定节点或所选节点。
+
+## 2026-12-26 延长自动测速间隔
+
+- 将自动节点组、按国家自动节点组和固定出口中转组的测速周期由 10 分钟调整为 30 分钟，降低周期性测速的代理流量消耗；节点提供方健康检查保持每小时一次，手动“重新测速”不变。
+
 ## 2026-12-25 设备流量区分直连与代理
 
 - 设备页的无线流量由单一上下行改为分别显示“直连”和“代理”的下载、上传字节；直连流量按当前 Wi‑Fi 总流量扣除 Mihomo 代理流量计算。

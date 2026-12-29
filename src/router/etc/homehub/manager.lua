@@ -1182,6 +1182,7 @@ local function clean_domain(s)
 end
 local rule_kinds={['domain-suffix']=true,['domain']=true,keyword=true,['ip-cidr']=true}
 local rule_actions={proxy='Pick',direct='DIRECT',reject='REJECT'}
+local apple_direct_domains={'amp-api-search-edge.apps.apple.com'}
 local stable_services={
  {key='openai',label='OpenAI / Codex',group='OpenAIStable',domains={
   'openai.com','chatgpt.com','oaistatic.com','oaiusercontent.com','chatgpt.livekit.cloud'
@@ -1192,7 +1193,16 @@ local stable_services={
  {key='gemini',label='Gemini',group='GeminiStable',domains={
   'gemini.google.com','aistudio.google.com','makersuite.google.com','gemini.google','aistudio.google','makersuite.google',
   'generativelanguage.googleapis.com','alkalimakersuite-pa.clients6.google.com','proactivebackend-pa.googleapis.com','geller-pa.googleapis.com',
-  'deepmind.google','deepmind.com','ai.google.dev'
+  'deepmind.google','deepmind.com','ai.google.dev',
+  'antigravity.google','aicode.googleapis.com','cloudcode-pa.googleapis.com','daily-cloudcode-pa.googleapis.com',
+  'businessaicode.googleapis.com','businessaicode.us.rep.googleapis.com','businessaicode.eu.rep.googleapis.com','businessaicode.mtls.googleapis.com',
+  'aiplatform.googleapis.com','aiplatform.us.rep.googleapis.com','aiplatform.eu.rep.googleapis.com','aiplatform.mtls.googleapis.com',
+  'discoveryengine.googleapis.com','us-discoveryengine.googleapis.com','eu-discoveryengine.googleapis.com',
+  'discoveryengine.mtls.googleapis.com','us-discoveryengine.mtls.googleapis.com','eu-discoveryengine.mtls.googleapis.com',
+  'cloudresourcemanager.googleapis.com',
+  'accounts.google.com','oauth2.googleapis.com','sts.googleapis.com','www.googleapis.com','storage.googleapis.com',
+  'rep.googleapis.com','private.googleapis.com','restricted.googleapis.com','lh3.googleusercontent.com',
+  'antigravity-hub-auto-updater-974169037036.us-central1.run.app','antigravity-cli-auto-updater-974169037036.us-central1.run.app'
  }},
  {key='google',label='Google',group='GoogleStable',domains={
   'google.com','google','google.dev','googleapis.com','googleusercontent.com','gstatic.com','ggpht.com'
@@ -2203,6 +2213,9 @@ local function rebuild(b,p,names,select)
   if p.ads~=false then add(ad_rule('ads')) end
   if p.adsForeign~=false then add(ad_rule('ads-global'));add(ad_rule('ads-compat')) end
  end
+ if p.mode~='all' and p.mode~='direct' then
+  for _,d in ipairs(apple_direct_domains) do add('DOMAIN,'..d..',DIRECT') end
+ end
  if p.mode~='direct' then
   for _,s in ipairs(stable_services) do
    local sc=stable[s.key]
@@ -2213,12 +2226,12 @@ local function rebuild(b,p,names,select)
    end
   end
  end
+ if p.mode~='direct' then add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT') end
  if p.mode~='all' then
   add('RULE-SET,cn-sites,DIRECT')
   if p.mode~='direct' then add('RULE-SET,non-cn,Pick') end
   add('RULE-SET,cn-ip,DIRECT')
  end
- if p.mode~='direct' then add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT') end
  add(p.mode=='direct' and 'MATCH,DIRECT' or 'MATCH,Pick')
  b.rules=rules
  local countries=country_list(names)
@@ -2234,7 +2247,7 @@ local function rebuild(b,p,names,select)
  local autoTemplate=nil
  for _,g in ipairs(b['proxy-groups'] or {}) do if g.name=='Auto' or g.type=='url-test' then autoTemplate=g;break end end
  autoTemplate=autoTemplate or {}
- local autoGroup={name='Auto',type='url-test',use={'provider'},url=autoTemplate.url or 'https://www.gstatic.com/generate_204',interval=600,tolerance=50,lazy=true}
+ local autoGroup={name='Auto',type='url-test',use={'provider'},url=autoTemplate.url or 'https://www.gstatic.com/generate_204',interval=1800,tolerance=50,lazy=true}
  local pickGroup={name='Pick',type='select',proxies={'Auto'},use={'provider'}}
  local groups={}
  if dnsPrimary~='' then

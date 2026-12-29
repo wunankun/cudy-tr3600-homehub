@@ -288,7 +288,7 @@ HomeHub 的长时间状态和敏感辅助配置都在 `/etc/homehub/`，运行�
 - `openai`：OpenAI、ChatGPT、Codex、静态资源相关域名
 - `claude`：Claude 与 Anthropic 域名
 - `google`：Google 搜索、账号、Gmail、Drive 等
-- `gemini`：Gemini、AI Studio、Generative Language API 等
+- `gemini`：Gemini、AI Studio、Generative Language API，以及 Antigravity 的应用、推理后端、云 API、登录/授权、云存储、PSC 和自动更新端点
 
 每个服务在 `prefs.stable.<key>` 里保存 `enabled` 与 `node`。前端里的每个开关只更新自己的服务，不影响其他三个服务。
 
