@@ -2,20 +2,20 @@
 
 ## 连接通道
 
-项目使用 `scripts/router-ssh.sh` 自动选择 SSH 通道：
-
-1. 如果 Mac 当前网关就是路由器 LAN 地址（默认 `192.168.88.1`），使用 `work/home-ssh` 走局域网。
-2. 否则，如果本机 Tailscale 正在运行，使用 `work/home-ssh-ts` 走 Tailscale SOCKS5。
-3. 如果两者都不可用，脚本会报错退出。
-
-可以手动强制指定：
+`scripts/router-ssh.sh` 需要一个可执行的 SSH 包装脚本。公开仓库不包含本机的 `work/` 私有连接脚本，推荐创建自己的包装脚本：
 
 ```sh
-ROUTER_SSH=work/home-ssh sh scripts/router-ssh.sh 'echo ok'
-ROUTER_SSH=work/home-ssh-ts sh scripts/router-ssh.sh 'echo ok'
+cat > ~/router-ssh <<'EOF'
+#!/bin/sh
+exec ssh root@192.168.88.1 "$@"
+EOF
+chmod 700 ~/router-ssh
+export ROUTER_SSH="$HOME/router-ssh"
 ```
 
-`work/home-ssh` 与 `work/home-ssh-ts` 使用本机 `work/vpn/auth` 作为 SSH AskPass，里面含有路由器密码。不要复制到公开目录。远程通道还依赖本机 `/tmp/tailscaled.sock` 和 `work/tailscale/tailscaled.state`。
+`ROUTER_SSH` 可以是绝对路径，也可以是相对仓库根目录的路径。之后所有 `npm run router:status`、`panel:backup`、`panel:deploy` 和 `panel:verify` 命令都会使用这个包装脚本。
+
+本机已有 `work/home-ssh` 或 `work/home-ssh-ts` 时，脚本仍会自动尝试这些私有通道；它们不属于公开仓库内容。不要把 `work/vpn/auth`、`work/tailscale/tailscaled.state` 或任何 SSH 认证配置复制到公开目录。
 
 ## 查看状态
 

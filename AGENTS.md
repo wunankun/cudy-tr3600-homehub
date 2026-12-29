@@ -13,7 +13,7 @@
 - 路由器文件与 `src/router/` 已逐个哈希一致。
 - `work/` 是历史工作目录、原始固件、备份和私有连接辅助脚本。不要把它当作正式源码修改。
 - `work/panel/root` 是指向 `src/router` 的软链接。
-- `base.json`、`work/`、`outputs/`、`backups/`、`preview/` 和 `node_modules/` 只存在于本机，已被 Git 忽略；GitHub 私人仓库中不包含这些文件。
+- `base.json`、`work/`、`outputs/`、`backups/`、`preview/` 和 `node_modules/` 只存在于本机，已被 Git 忽略；GitHub 仓库中不包含这些文件。
 
 ## 安全规则
 
