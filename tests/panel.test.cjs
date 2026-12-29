@@ -206,8 +206,12 @@ document.body.append(root);
       assert.equal(stableRows.length, 4);
       assert.deepEqual(stableRows.map(row => row.dataset.stable), ['openai', 'claude', 'google', 'gemini']);
       assert(!content.textContent.includes('服务固定节点开关'));
-      assert(content.textContent.includes('专属固定出口'));
+      assert(!content.textContent.includes('专属固定出口'));
       assert(!content.textContent.includes('Proxiware'));
+      assert(!content.textContent.includes('当前没有服务使用它'));
+      assert(!content.textContent.includes('已接入，尚未测速'));
+      assert(!content.textContent.includes('US-Static-ISP'));
+      assert(!content.textContent.includes('专用 SOCKS5'));
 
       for (const [key, label] of [['openai', 'OpenAI / Codex'], ['claude', 'Claude'], ['google', 'Google'], ['gemini', 'Gemini']]) {
         const row = content.querySelector(`.ch-stable-row[data-stable="${key}"]`);

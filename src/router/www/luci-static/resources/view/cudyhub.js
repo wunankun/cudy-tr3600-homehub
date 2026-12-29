@@ -816,7 +816,6 @@ return view.extend({
    };
   };
   const pickLabel = () => d.selected === 'Auto' ? '自动 · ' + (d.auto || '测速中') : d.selected === 'CountryAuto' ? '自动 · ' + (d.countryAuto || '国家') + (d.countryNow ? ' · ' + d.countryNow : '') : d.selected || '等待连接';
-  const staticLabel = () => (d.static && d.static.label) || '专属固定出口';
 
   let toastTimer = null, activeControl = null, activeWasDisabled = false;
   const banner = el('ch-toast');
@@ -944,26 +943,6 @@ return view.extend({
   root.appendChild(saveDock);
 
   const metric = (iconName, label, value) => el('ch-metric', el('ch-metric-label', ico(iconName), span('', label)), mk('b', '', value));
-  const staticAvailable = () => !!(d.static && d.static.available);
-  const staticNodeValue = () => staticAvailable() ? d.static.name : '';
-  const formatNodeName = name => staticAvailable() && name === d.static.name ? staticLabel() : (name || '');
-  const staticSummary = () => {
-   if (!staticAvailable()) return { state: 'off', text: '未配置', services: [] };
-   const services = STABLE_DEFS.filter(def => {
-    const s = (d.stable || {})[def.key] || {};
-    return s.enabled && s.node === d.static.name;
-   }).map(def => def.label);
-   let state = 'warn', text = '已接入，尚未测速';
-   if (!d.static.loaded) text = '节点尚未载入代理核心';
-   else if (d.static.checked && d.static.ok) {
-    state = 'ok';
-    text = '在线' + (d.static.delay ? ' · ' + d.static.delay + ' ms' : '');
-   } else if (d.static.checked) {
-    state = 'err';
-    text = '当前不可用 · ' + (d.static.error || '连接失败');
-   }
-   return { state, text, services };
-  };
 
   function top() {
    const sec = d.uptime || 0;
@@ -1798,38 +1777,29 @@ return view.extend({
     ));
 
     const stableState = d.stable || {};
-    const staticInfo = staticAvailable() ? d.static : null;
-    const staticUi = staticSummary();
+    const hiddenStaticNode = d.static && d.static.available ? d.static.name : '';
     const stableNodeList = allNodes.slice();
     STABLE_DEFS.forEach(def => {
      const cur = stableState[def.key] && stableState[def.key].node;
-     if (cur && !(staticInfo && cur === staticInfo.name) && !stableNodeList.some(n => n.name === cur)) stableNodeList.unshift({ name: cur, alive: false, delay: 0 });
+     if (cur && cur !== hiddenStaticNode && !stableNodeList.some(n => n.name === cur)) stableNodeList.unshift({ name: cur, alive: false, delay: 0 });
     });
     stableNodeList.sort((a, b) => (a.alive === false ? 1 : 0) - (b.alive === false ? 1 : 0) || (a.delay || 99999) - (b.delay || 99999));
     const stableNodeOptions = [];
-    if (staticInfo) {
-     let stateText = '等待载入';
-     if (staticInfo.loaded) stateText = !staticInfo.checked ? '未测速' : staticInfo.ok ? (staticInfo.delay ? '在线 · ' + staticInfo.delay + ' ms' : '在线') : '当前不可用';
-     stableNodeOptions.push([staticInfo.name, staticLabel() + ' · ' + stateText]);
-    }
-    stableNodeList.forEach(n => stableNodeOptions.push([n.name, formatNodeName(n.name) + (n.alive === false ? ' · 离线' : n.delay ? ' · ' + n.delay + ' ms' : ' · 未测速')]));
+    stableNodeList.forEach(n => stableNodeOptions.push([n.name, (n.name || '') + (n.alive === false ? ' · 离线' : n.delay ? ' · ' + n.delay + ' ms' : ' · 未测速')]));
     if (!stableNodeOptions.length) stableNodeOptions.push(['', '暂无可用节点']);
-    const staticCard = staticInfo ? el('ch-auto-card' + (staticUi.services.length ? ' on' : ''),
-     el('ch-auto-info', dot(staticUi.state), el('', mk('b', '', staticLabel()),
-      span('ch-sub', staticUi.text + ' · ' + (staticUi.services.length ? '供 ' + staticUi.services.join('、') + ' 使用' : '当前没有服务使用它'))
-     )),
-     el('ch-auto-controls', status(staticUi.services.length ? '已分配 ' + staticUi.services.length + ' 项' : '未分配', staticUi.services.length ? staticUi.state : 'off'))
-    ) : null;
     const rowState = (enabled, node) => {
      if (!enabled || !node) return 'off';
-     if (staticInfo && node === staticInfo.name) return staticInfo.loaded ? (staticInfo.checked ? (staticInfo.ok ? 'ok' : 'err') : 'warn') : 'warn';
      return 'ok';
     };
-    const hasStableChoices = stableNodeList.length > 0 || !!staticInfo;
+    const hasStableChoices = stableNodeList.length > 0;
     const stableRows = !hasStableChoices ? [] : STABLE_DEFS.map(def => {
      const cur = stableState[def.key] || { enabled: false, node: '', now: '' };
      let savedEnabled = !!cur.enabled && !!cur.node;
-     let savedNode = cur.node || (stableNodeList[0] && stableNodeList[0].name) || staticNodeValue() || '';
+     let savedNode = cur.node || (stableNodeList[0] && stableNodeList[0].name) || '';
+     if (savedNode === hiddenStaticNode) {
+      savedNode = (stableNodeList[0] && stableNodeList[0].name) || '';
+      savedEnabled = false;
+     }
      const sel = select(stableNodeOptions.map(x => x.slice()));
      sel.value = savedNode;
      sel.disabled = !savedNode;
@@ -1843,7 +1813,7 @@ return view.extend({
      const rowDot = dot(rowState(savedEnabled, savedNode));
      const row = el('ch-auto-card ch-stable-row' + (savedEnabled ? ' on' : ''),
       el('ch-auto-info', rowDot, el('', mk('b', '', def.label),
-       span('ch-sub', def.desc + ' · ' + (savedEnabled ? ('当前实际节点 ' + formatNodeName(cur.now || '等待测速')) : '关闭时跟随默认分流'))
+       span('ch-sub', def.desc + ' · ' + (savedEnabled ? ('当前实际节点 ' + (cur.now || '等待测速')) : '关闭时跟随默认分流'))
       )),
       el('ch-auto-controls', sel, mk('label', 'ch-check', box))
      );
@@ -1886,9 +1856,9 @@ return view.extend({
      });
      return row;
     });
-    const stableNote = 'OpenAI、Claude、Google 与 Gemini 使用独立规则组。' + (staticInfo ? '“' + staticLabel() + '”走专用 SOCKS5，不参与全局自动选速、按国家自动选择或 DNS；点击“重新测速”可刷新其状态。' : '');
+    const stableNote = 'OpenAI、Claude、Google 与 Gemini 使用独立规则组。';
     add(wide('服务固定节点', '每个服务可独立选择固定节点；关闭某服务只影响该服务。',
-     el('ch-stable-list', staticCard, ...stableRows),
+     el('ch-stable-list', ...stableRows),
      hasStableChoices ? note(stableNote) : empty('暂无可用节点', '导入订阅后即可为每个服务选择固定节点。')
     ));
 
