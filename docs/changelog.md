@@ -1,5 +1,10 @@
 # 改动记录
 
+## 2026-12-30 架构图改为静态图片
+
+- README 的架构图由 GitHub 客户端渲染的 Mermaid 代码块改为仓库内的 `docs/images/architecture.png`，避免 `viewscreen.githubusercontent.com` 加载慢或被拦截时显示 “Unable to render rich display”。
+- Mermaid 源码保留在 `docs/images/architecture.mmd`，便于后续修改和重新生成图片。
+
 ## 2026-12-30 公开仓库说明与展示
 
 - 重写 README，增加桌面与手机界面截图、架构图、快速开始、部署、配置安全、项目结构和贡献指南。

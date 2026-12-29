@@ -73,15 +73,7 @@ HomeHub 是面向 **Cudy TR3600 v1.0** 的 OpenWrt + LuCI 控制面板。它把�
 
 ## 架构
 
-```mermaid
-flowchart LR
-  UI["LuCI / HomeHub UI"] --> RPC["rpcd / ubus"]
-  RPC --> MGR["manager.lua"]
-  MGR --> MH["Mihomo / Homeproxy"]
-  MGR --> UCI["OpenWrt UCI & services"]
-  MGR --> STATE["/etc/homehub & /var/run/homehub"]
-  MH --> NET["Proxy provider & rule sets"]
-```
+![HomeHub 架构](docs/images/architecture.png)
 
 - `cudyhub.js`：单文件 LuCI 视图，包含 `#ch` 作用域样式、图标、页面渲染与交互。
 - `manager.lua`：状态采集、配置合成、代理规则、体检、自愈、保护快照和后台维护。

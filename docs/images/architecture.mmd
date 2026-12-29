@@ -1,0 +1,8 @@
+%%{init: {"theme": "neutral"}}%%
+flowchart LR
+  UI["LuCI / HomeHub UI"] --> RPC["rpcd / ubus"]
+  RPC --> MGR["manager.lua"]
+  MGR --> MH["Mihomo / Homeproxy"]
+  MGR --> UCI["OpenWrt UCI & services"]
+  MGR --> STATE["/etc/homehub & /var/run/homehub"]
+  MH --> NET["Proxy provider & rule sets"]
